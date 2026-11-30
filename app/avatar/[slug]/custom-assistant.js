@@ -19,6 +19,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const audioUnlockedRef = useRef(false);
   const speechSequenceRef = useRef(0);
   const speechVideoAbortRef = useRef(null);
+  const finishPlaybackRef = useRef(null);
   const continuousRef = useRef(false);
   const busyRef = useRef(false);
   const speakingRef = useRef(false);
@@ -30,6 +31,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const fillerRef = useRef(null);
   const stopRecognitionRef = useRef(null);
   const stoppedRef = useRef(false);
+  const isEmma = tenant.slug === "emma-farmacia-dimostrativa";
 
   const lastAssistantMessage = [...messages].reverse().find((item) => item.role === "assistant")?.content || tenant.orderFallbackText;
   const whatsappUrl = tenant.whatsappPhone
@@ -45,7 +47,8 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       clearTimeout(restartTimerRef.current);
       try { recognitionRef.current?.abort(); } catch {}
       audioRef.current?.pause();
-      try { stopRecognitionRef.current?.abort(); } catch {}
+      finishPlaybackRef.current?.();
+      releaseStopRecognition();
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       delete document.documentElement.dataset.miaAvatarState;
     };
@@ -67,15 +70,20 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     }
   }, [speaking, loading]);
 
+  function releaseStopRecognition() {
+    const listener = stopRecognitionRef.current;
+    stopRecognitionRef.current = null;
+    try { listener?.abort(); } catch {}
+  }
+
   function stopSpeech() {
     stoppedRef.current = true;
     speechSequenceRef.current += 1;
     speechVideoAbortRef.current?.abort();
     speechVideoAbortRef.current = null;
     try { audioRef.current?.pause(); } catch {}
-    const stopListener = stopRecognitionRef.current;
-    try { stopListener?.abort(); } catch {}
-    stopRecognitionRef.current = null;
+    finishPlaybackRef.current?.();
+    releaseStopRecognition();
     try { window.speechSynthesis?.cancel(); } catch {}
     try { fillerRef.current = null; } catch {}
     speakingRef.current = false;
@@ -202,6 +210,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       };
       let finishPlayback;
       const playbackDone = new Promise((resolve) => { finishPlayback = resolve; });
+      if (isEmma) finishPlaybackRef.current = finishPlayback;
       audio.onended = finishPlayback;
       audio.onerror = finishPlayback;
       let signal;
@@ -220,6 +229,9 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
           resetSpeechVideo();
         }
       } finally {
+        if (finishPlaybackRef.current === finishPlayback) finishPlaybackRef.current = null;
+        // Release the voice-stop session before Emma opens the next question's microphone.
+        if (isEmma && sequence === speechSequenceRef.current) releaseStopRecognition();
         signal?.removeEventListener("abort", finishPlayback);
         if (audio.onended === finishPlayback) {
           audio.onplaying = null;
@@ -314,9 +326,12 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     const session = micSessionRef.current;
     recognition.onstart = () => { if (session !== micSessionRef.current) return; setMicError(""); setListening(true); };
     recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || "";
+      if (session !== micSessionRef.current) return;
+      const result = event.results?.[isEmma ? (event.resultIndex ?? 0) : 0];
+      if (isEmma && result?.isFinal === false) return;
+      const transcript = result?.[0]?.transcript || "";
       if (/^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(transcript.trim())) { stopSpeech(); return; }
-      if (session === micSessionRef.current && transcript.trim() && continuousRef.current && !busyRef.current) {
+      if (transcript.trim() && continuousRef.current && !busyRef.current) {
         setInput(transcript);
         sendRef.current(transcript);
       }
