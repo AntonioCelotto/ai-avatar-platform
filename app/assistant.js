@@ -255,8 +255,7 @@ export function Assistant({ tenant: tenantConfig = fallbackTenant }) {
     audioRef.current = audio;
     audio.playsInline = true;
     // A short silent WAV primes playback while still inside the tap handler.
-    const silentWav = "data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICA";
-    audio.src = silentWav;
+    audio.src = "/avatar-audio-primer.wav";
     const result = audio.play();
     if (result?.then) result.then(() => { audioUnlockedRef.current = true; }).catch(() => {});
   }

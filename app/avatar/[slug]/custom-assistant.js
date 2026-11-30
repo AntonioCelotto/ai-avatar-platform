@@ -158,7 +158,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     const audio = audioRef.current || new Audio();
     audioRef.current = audio;
     audio.setAttribute("playsinline", "");
-    audio.src = "data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICA";
+    audio.src = "/avatar-audio-primer.wav";
     const playing = audio.play();
     if (playing?.then) playing.then(() => { audioUnlockedRef.current = true; }).catch(() => {});
   }

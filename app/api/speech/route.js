@@ -95,7 +95,7 @@ async function generateElevenLabsSpeech(input, tenantSlug, voiceId = '') {
   });
 }
 
-async function generateOpenAISpeech(input, requestedVoice = "") {
+async function generateOpenAISpeech(input, requestedVoice = "", voiceInstructions) {
   if (!process.env.OPENAI_API_KEY) {
     return Response.json({ error: "OpenAI key not configured" }, { status: 503 });
   }
@@ -110,7 +110,7 @@ async function generateOpenAISpeech(input, requestedVoice = "") {
       model: process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
       voice: ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse", "marin", "cedar"].includes(requestedVoice) ? requestedVoice : (process.env.OPENAI_TTS_VOICE || "marin"),
       input,
-      instructions:
+      instructions: voiceInstructions ||
         "Voce femminile italiana naturale, calda, sicura e professionale. Parla come una direttrice marketing elegante: ritmo fluido e leggermente dinamico, pause brevi, dizione spontanea, mai lenta o robotica. Non leggere simboli o formattazioni.",
       speed: 1.08,
       response_format: "mp3"
@@ -163,9 +163,15 @@ async function generateSpeechResponse(input, tenantSlug = "", provider = "", voi
   }
 
   if (provider === "elevenlabs" || tenantSlug === "demo-cliente-01") {
-    const elevenLabsResponse = await generateElevenLabsSpeech(input, tenantSlug, voiceId);
+    const elevenLabsResponse = await generateElevenLabsSpeech(input, tenantSlug, voiceId).catch(() => null);
     if (elevenLabsResponse) return elevenLabsResponse;
-    return Response.json({ error: "Voce ElevenLabs non disponibile. Verifica Voice ID e configurazione." }, { status: 502 });
+    // The configured voice stays first. Use a server-generated MP3 when it is unavailable.
+    const isEnzo = tenantSlug === "enzo-new-digital-app";
+    return generateOpenAISpeech(
+      input,
+      isEnzo ? "onyx" : "",
+      "Voce italiana naturale e professionale, con dizione chiara. Non leggere simboli o formattazioni."
+    );
   }
 
   return generateOpenAISpeech(input, voiceId);
