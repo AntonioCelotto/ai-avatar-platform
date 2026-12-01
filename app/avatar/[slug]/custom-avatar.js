@@ -103,7 +103,7 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
       "--signal": "#64e9f7"
     }
   };
-  const synchronizedSpeechVideo = tenant.slug === "enzo-new-digital-app" && tenant.avatarVideo
+  const synchronizedSpeechVideo = ["enzo-new-digital-app", "lorenzo-reggia-di-caserta"].includes(tenant.slug) && tenant.avatarVideo
     ? speechVideoRef
     : undefined;
 
