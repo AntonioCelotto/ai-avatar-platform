@@ -84,7 +84,18 @@ async function callElevenLabs(input, tenantSlug, selectedVoiceId = '') {
 
 async function generateElevenLabsSpeech(input, tenantSlug, voiceId = '') {
   const result = await callElevenLabs(input, tenantSlug, voiceId);
-  if (!result.ok) return null;
+  if (!result.ok) {
+    if (tenantSlug === "upt-ai-education") {
+      let providerCode = "";
+      try {
+        const detail = JSON.parse(result.body || "{}").detail;
+        const code = detail?.status || detail?.code;
+        if (typeof code === "string" && /^[a-z0-9_]{1,60}$/i.test(code)) providerCode = code;
+      } catch {}
+      console.warn("upt_francesca_provider", result.reason, result.status || 0, providerCode);
+    }
+    return null;
+  }
 
   return new Response(result.response.body, {
     headers: {
