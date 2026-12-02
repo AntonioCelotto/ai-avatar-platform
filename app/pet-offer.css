@@ -1,0 +1,122 @@
+.pet-promotion,
+.pet-package {
+  display: grid;
+  align-items: center;
+  border-radius: 28px;
+}
+
+.pet-promotion {
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  margin: 0 auto;
+  max-width: 1132px;
+  overflow: hidden;
+  color: #fff6e2;
+  background: #063729;
+}
+
+.pet-promotion-copy {
+  padding: clamp(24px, 4vw, 46px);
+}
+
+.pet-promotion .eyebrow {
+  margin: 0 0 10px;
+  color: #b6e3cb;
+}
+
+.pet-promotion h2 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(32px, 4.1vw, 52px);
+  line-height: 1.04;
+  letter-spacing: -.045em;
+}
+
+.pet-promotion-copy > p:not(.eyebrow) {
+  margin: 16px 0 20px;
+  color: #dfede4;
+  line-height: 1.55;
+}
+
+.pet-promotion img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pet-offer-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: #fff0cf;
+  color: #063729;
+  font-weight: 800;
+}
+
+.pet-offer-cta:hover {
+  background: #ffe4a9;
+}
+
+.pet-offer-cta:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.pet-package {
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 20px 36px;
+  margin-top: 24px;
+  padding: clamp(24px, 4vw, 38px);
+  border: 1px solid #b8d7cb;
+  background: #edf7f1;
+  color: #09382a;
+  scroll-margin-top: 90px;
+}
+
+.pet-package h3 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(26px, 3vw, 36px);
+}
+
+.pet-package-price {
+  margin: 9px 0 15px;
+}
+
+.pet-package-price strong {
+  font-size: 30px;
+}
+
+.pet-package .pet-offer-cta {
+  background: #063729;
+  color: #fff6e2;
+}
+
+.pet-package .pet-offer-cta:hover {
+  background: #0e4b38;
+}
+
+.pet-package ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 28px;
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.45;
+}
+
+@media (max-width: 1180px) {
+  .pet-promotion { margin-inline: 24px; }
+}
+
+@media (max-width: 700px) {
+  .pet-promotion,
+  .pet-package { grid-template-columns: 1fr; }
+  .pet-promotion { margin-inline: 18px; }
+}
+
+@media (max-width: 400px) {
+  .pet-package ul { grid-template-columns: 1fr; }
+}

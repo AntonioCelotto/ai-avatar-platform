@@ -1,7 +1,6 @@
 import { insertCommercialLead } from "../../lib/supabase-server";
 import { enforceRateLimit, requestIp } from "../../lib/rate-limit";
-
-const PHONE = String(process.env.WHATSAPP_ORDER_PHONE || "393457980259").replace(/\D/g, "");
+import { orderWhatsAppUrl } from "../../lib/order-whatsapp";
 
 export async function POST(request) {
   const limited = enforceRateLimit(request, "contact", { limit: 5, windowMs: 10 * 60_000 });
@@ -31,5 +30,5 @@ export async function POST(request) {
     `Pacchetto: ${plan}`,
     message ? `Richiesta: ${message}` : ""
   ].filter(Boolean).join("\n");
-  return Response.json({ ok: true, whatsappUrl: `https://wa.me/${PHONE}?text=${encodeURIComponent(text)}` });
+  return Response.json({ ok: true, whatsappUrl: orderWhatsAppUrl(text) });
 }
