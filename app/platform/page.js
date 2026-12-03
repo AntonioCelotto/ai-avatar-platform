@@ -5,7 +5,7 @@ import { AvatarCreator } from "./avatar-creator";
 import AvatarManager from "./avatar-manager";
 import ShareAvatar from "./share-avatar";
 import LogoutButton from "./logout-button";
-import { isRestaurant } from "../lib/restaurant-profile.js";
+import { isRestaurant, RESTAURANT_DEMO, RESTAURANT_LABEL, restaurantDefaults } from "../lib/restaurant-profile.js";
 import "./platform.css";
 
 const modules = [
@@ -53,7 +53,18 @@ export default async function PlatformDashboard() {
       <section className="platform-experience-highlight"><div><small>EXPERIENCE STUDIO · LIVE DEMO</small><strong>Giulia Experience — ASL Napoli</strong><p>Prova l’avatar a figura intera con voce, conversazione AI e CUP dimostrativo. La demo pubblica è separata dalla gestione dei clienti.</p></div><Link href="/experience/giulia" target="_blank">Apri demo Giulia ↗</Link></section>
       <section className="platform-stats platform-stats--mobile" aria-label="Statistiche principali"><article className="platform-card"><span>Persone digitali</span><strong>{clients.length}</strong><small>Totali</small></article><article className="platform-card"><span>Online</span><strong>{active}</strong><small>Pubblicate</small></article><article className="platform-card"><span>Configurazione completa</span><strong>{complete}</strong><small>Da collaudare</small></article></section>
       <section className="platform-quick-actions" aria-label="Azioni rapide"><Link className="platform-action-card" href="/platform/client-access"><span>🔑</span><strong>Accessi clienti</strong><small>Inviti personali, avatar assegnati e permessi</small></Link><Link className="platform-action-card" href="/platform/skills"><span>✦</span><strong>Skill e integrazioni</strong><small>Capacità, requisiti e verifiche per ogni avatar</small></Link><Link className="platform-action-card" href="/dashboard/experience"><span>🎬</span><strong>Experience Studio</strong><small>Prova avatar, riposo e parlato su tablet e totem</small></Link><a className="platform-action-card" href="#nuovo-cliente"><span>✨</span><strong>Crea nuova AI</strong><small>Configura identità, media e voce</small></a><Link className="platform-action-card" href="/platform/knowledge"><span>📄</span><strong>Gestisci Knowledge</strong><small>PDF e siti per ogni assistente</small></Link><a className="platform-action-card" href="#launch-center"><span>🚀</span><strong>Controlla Launch</strong><small>Verifica cosa manca alla pubblicazione</small></a></section>
-      <section className="platform-section" id="persone-digitali"><div className="platform-section-head"><div><p className="platform-kicker">Il tuo AI Team</p><h2>Persone digitali</h2></div><span className="platform-soft-label">{clients.length} AI</span></div><div className="platform-client-grid">{clients.map((client) => <article className="platform-client-card" key={client.slug}>
+      <section className="platform-section" id="persone-digitali"><div className="platform-section-head"><div><p className="platform-kicker">Il tuo AI Team</p><h2>Persone digitali</h2></div><span className="platform-soft-label">{clients.length} AI · 1 demo</span></div><div className="platform-client-grid">
+        <article className="platform-client-card">
+          <div className="platform-client-head">
+            <img className="platform-client-avatar" src={restaurantDefaults.poster} width="42" height="42" alt="" style={{objectFit:"cover",objectPosition:"center 25%"}} />
+            <mark>Demo</mark>
+          </div>
+          <div className="platform-client-title"><span>AI</span><div><h3>{RESTAURANT_LABEL}</h3><p>Green Bar Alessandria</p></div></div>
+          <div className="platform-client-actions">
+            <a className="platform-open-button" href={RESTAURANT_DEMO} target="_blank" rel="noreferrer">Apri il totem Green Bar <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        {clients.map((client) => <article className="platform-client-card" key={client.slug}>
         <div className="platform-client-head"><div className="platform-client-avatar">{icon(client)}</div><mark>{statusLabel(client.status)}</mark></div>
         <div className="platform-client-title"><span>AI</span><div><h3>{client.spoken_avatar_name || client.avatar_name}</h3><p>{client.company_name}</p></div></div>
         <div className="platform-client-meta"><span>{isRestaurant(client) ? "Mia Restaurant" : client.category || "Generico"}</span><span>{client.voice_label || client.voice_provider || "Voce da scegliere"}</span></div>
