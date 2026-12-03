@@ -5,6 +5,7 @@ import { AvatarCreator } from "./avatar-creator";
 import AvatarManager from "./avatar-manager";
 import ShareAvatar from "./share-avatar";
 import LogoutButton from "./logout-button";
+import { isRestaurant } from "../lib/restaurant-profile.js";
 import "./platform.css";
 
 const modules = [
@@ -55,10 +56,10 @@ export default async function PlatformDashboard() {
       <section className="platform-section" id="persone-digitali"><div className="platform-section-head"><div><p className="platform-kicker">Il tuo AI Team</p><h2>Persone digitali</h2></div><span className="platform-soft-label">{clients.length} AI</span></div><div className="platform-client-grid">{clients.map((client) => <article className="platform-client-card" key={client.slug}>
         <div className="platform-client-head"><div className="platform-client-avatar">{icon(client)}</div><mark>{statusLabel(client.status)}</mark></div>
         <div className="platform-client-title"><span>AI</span><div><h3>{client.spoken_avatar_name || client.avatar_name}</h3><p>{client.company_name}</p></div></div>
-        <div className="platform-client-meta"><span>{client.category || "Generico"}</span><span>{client.voice_label || client.voice_provider || "Voce da scegliere"}</span></div>
+        <div className="platform-client-meta"><span>{isRestaurant(client) ? "Mia Restaurant" : client.category || "Generico"}</span><span>{client.voice_label || client.voice_provider || "Voce da scegliere"}</span></div>
         <div className="platform-media-state"><strong>{mediaLabel(client)}</strong><small>{client.media_mode === "image" ? "La foto non esegue il lip-sync" : client.media_mode === "liveavatar" ? "Movimento sincronizzato in tempo reale" : "Riproduzione durante la risposta"}</small></div>
         <div className="platform-client-launch"><span>Configurazione</span><strong>{launchProgress(client)}%</strong></div>
-        <div className="platform-client-actions"><Link className="platform-open-button" href={getClientUrl(client)} target="_blank">Apri e prova {client.spoken_avatar_name || client.avatar_name} <span>↗</span></Link><Link className="platform-manage-link" href={`/platform/knowledge?client=${client.slug}`}>Gestisci conoscenza</Link><Link className="platform-manage-link" href={`/platform/skills?client=${encodeURIComponent(client.slug)}`}>Skill e verifiche →</Link><Link className="platform-manage-link" href={`/client-area/workspace?client=${encodeURIComponent(client.slug)}`}>Bozze e pubblicazione →</Link></div>
+        <div className="platform-client-actions"><Link className="platform-open-button" href={getClientUrl(client)} target="_blank">Apri e prova {client.spoken_avatar_name || client.avatar_name} <span>↗</span></Link><Link className="platform-manage-link" href={`/platform/knowledge?client=${client.slug}`}>Gestisci conoscenza</Link><Link className="platform-manage-link" href={`/platform/skills?client=${encodeURIComponent(client.slug)}`}>Skill e verifiche →</Link><Link className="platform-manage-link" href={`/client-area/workspace?client=${encodeURIComponent(client.slug)}`}>{isRestaurant(client) ? "Gestisci menu del totem" : "Bozze e pubblicazione →"}</Link></div>
         <ShareAvatar path={getClientUrl(client)} name={client.spoken_avatar_name || client.avatar_name} /><AvatarManager client={client} />
       </article>)}</div></section>
       <section className="platform-section" id="launch-center"><div className="platform-section-head"><div><p className="platform-kicker">Controllo pubblicazione</p><h2>Configurazione e collaudo</h2></div><span className="platform-soft-label">Presenza dei dati · test da eseguire</span></div><div className="launch-client-grid">{clients.map((client) => { const publicUrl = getClientUrl(client); const base = "https://www.avatarone.it"; return <article className="launch-client-card" key={client.slug}><div><strong>{client.spoken_avatar_name || client.avatar_name}</strong><small>{client.company_name}</small></div><ul><li className={client.avatar_video_url || client.avatar_poster_url ? "is-ready" : ""}>Avatar · {mediaLabel(client)}</li><li className={client.voice_provider ? "is-ready" : ""}>Voce · {client.voice_provider ? "Configurata" : "Da scegliere"}</li><li className={client.website ? "is-ready" : ""}>Sito · {client.website ? "Collegato" : "Da collegare"}</li><li className={hasWhatsapp(client) ? "is-ready" : ""}>WhatsApp · {hasWhatsapp(client) ? "Collegato" : "Da collegare"}</li><li className={client.status === "active" ? "is-ready" : ""}>Pubblicazione · {statusLabel(client.status)}</li></ul><div className="launch-actions"><Link href={publicUrl} target="_blank">Apri</Link><a href={`https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(`${base}${publicUrl}`)}`} target="_blank" rel="noreferrer">Genera QR</a></div></article>; })}</div></section>
@@ -66,3 +67,4 @@ export default async function PlatformDashboard() {
     </section>
   </main>;
 }
+

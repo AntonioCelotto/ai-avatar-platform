@@ -1,0 +1,13 @@
+.a1-restaurant-offer{display:grid;grid-template-columns:1.1fr .9fr;overflow:hidden;border-radius:26px;background:#102e24;color:#fff;min-height:360px}
+.a1-restaurant-copy{padding:clamp(24px,5vw,58px)}
+.a1-restaurant-copy .eyebrow{color:#d8e98f}
+.a1-restaurant-copy h2{margin:.25em 0;letter-spacing:-.04em;font-size:clamp(30px,5vw,58px);line-height:1.06}
+.a1-restaurant-copy p,.a1-restaurant-copy ul{max-width:49ch;color:#e5eee6;line-height:1.55}
+.a1-restaurant-copy ul{padding-inline-start:20px;margin-block:18px}
+.a1-restaurant-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.a1-restaurant-links>a{color:#fff;font-weight:650}
+.a1-restaurant-cta,.a1-restaurant-links>.a1-restaurant-cta{display:inline-flex;align-items:center;padding:11px 16px;border-radius:10px;background:#cfea63;color:#142711;font-weight:750;text-decoration:none}
+.a1-restaurant-portrait{display:block;width:100%;height:100%;max-height:510px;object-fit:cover;object-position:center 25%}
+.a1-restaurant-package{display:grid;align-content:start;margin-top:18px}
+.a1-restaurant-package .a1-restaurant-cta{justify-self:start}
+@media(max-width:680px){.a1-restaurant-offer{grid-template-columns:1fr}.a1-restaurant-portrait{max-height:240px;object-position:center 29%}}

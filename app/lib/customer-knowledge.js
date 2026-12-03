@@ -4,6 +4,7 @@ import net from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
 import {customerDb} from './customer-store.js';
+import {restaurantUrl} from './restaurant-profile.js';
 
 export const sourceTypes=['pdf','word','excel','website','faq','text','api'];
 export function validateDraft(value){
@@ -20,7 +21,9 @@ export function validateMenu(value){
  if(!Array.isArray(value)||value.length>200)throw new Error('Menu troppo lungo.');
  return value.map(r=>{const name=String(r.name||'').trim().slice(0,140),category=String(r.category||'').trim().slice(0,80),description=String(r.description||'').trim().slice(0,500),allergens=String(r.allergens||'').trim().slice(0,250),price=String(r.price??'').trim().replace(',','.');
  if(!name||(price&&!/^\d{1,5}(\.\d{1,2})?$/.test(price)))throw new Error('Controlla nome e prezzo dei piatti.');
- return {name,category,description,allergens,price,available:r.available!==false};});
+ const imageUrl=restaurantUrl(r.imageUrl);
+ if(String(r.imageUrl||'').trim()&&!imageUrl)throw new Error('Per la foto del piatto inserisci un URL HTTPS valido.');
+ return {name,category,description,allergens,price,available:r.available!==false,...(imageUrl?{imageUrl}:{})};});
 }
 export function menuText(rows){return validateMenu(rows).map(r=>`${r.category?`${r.category} — `:''}${r.name}${r.price?` — €${r.price}`:''}. ${r.description} Allergeni dichiarati: ${r.allergens||'non specificati, chiedere al personale'}. Disponibilità: ${r.available?'disponibile':'NON DISPONIBILE'}.`).join('\n');}
 export async function readWorkspace(client){
@@ -64,3 +67,4 @@ export async function importPublicWebsite(value){
  if(texts.length<120)throw new Error('Il sito non contiene abbastanza testo leggibile.');
  return {id:crypto.randomUUID(),type:'website',title:new URL(first.url).hostname,url:first.url,content:texts,metadata:{}};
 }
+

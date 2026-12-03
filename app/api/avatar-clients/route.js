@@ -1,5 +1,7 @@
 import { isAdminRequest } from "../../lib/admin-auth";
 import { deleteAvatarClient, getAvatarClientBySlug, updateAvatarClient } from "../../lib/supabase-server";
+import { isRestaurant, restaurantUrl } from "../../lib/restaurant-profile.js";
+import { sameOrigin } from "../../lib/customer-store";
 
 function unauthorized(request) {
   return isAdminRequest(request) ? null : Response.json({ error: "Accesso amministratore richiesto." }, { status: 401 });
@@ -20,6 +22,7 @@ export async function PATCH(request) {
     const saved=await updateAvatarClient(slug,{features:{...(current.features||{}),experienceMedia:media},updated_at:new Date().toISOString()});
     return Response.json({ok:true,avatar:saved});
   }
+  if (isRestaurant(current) && !sameOrigin(request)) return Response.json({error:"Origine non valida."},{status:403});
   const allowedStatus = ["active", "paused", "draft"];
   const changes = {
     company_name: String(payload.companyName || current.company_name).trim().slice(0, 120),
@@ -41,14 +44,24 @@ export async function PATCH(request) {
   };
   if (changes.voice_provider === "elevenlabs" && !/^[a-zA-Z0-9]{15,40}$/.test(changes.voice_id || "")) return Response.json({ error: "Inserisci un Voice ID ElevenLabs valido." }, { status: 400 });
   for (const key of ["avatar_poster_url", "avatar_video_url"]) {
-    if (key in changes && changes[key]) {
+    if (key in changes && changes[key] && (!isRestaurant(current) || changes[key] !== current[key])) {
       const expected = `https://${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/^https?:\/\//, "")}/storage/v1/object/public/avatar-media/${slug}/`;
       if (!changes[key].startsWith(expected)) return Response.json({ error: "Il file deve essere caricato nello storage AvatarOne." }, { status: 400 });
     }
   }
-  if (changes.features?.idleVideoUrl) {
+  if (changes.features?.idleVideoUrl && (!isRestaurant(current) || changes.features.idleVideoUrl !== current.features?.idleVideoUrl)) {
     const expected = `https://${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/^https?:\/\//, "")}/storage/v1/object/public/avatar-media/${slug}/`;
     if (!changes.features.idleVideoUrl.startsWith(expected)) return Response.json({ error: "Video di attesa non valido." }, { status: 400 });
+  }
+  if (isRestaurant(current)) {
+    if (payload.restaurantLogo !== undefined) {
+      const logo = restaurantUrl(payload.restaurantLogo);
+      if (String(payload.restaurantLogo || "").trim() && !logo) return Response.json({error:"Inserisci un URL HTTPS valido per il logo."},{status:400});
+      changes.features = {...(changes.features || current.features),restaurantLogo:logo};
+    }
+    if (/^#[0-9a-f]{6}$/i.test(payload.restaurantAccent || "")) {
+      changes.theme = {...(current.theme || {}),accent:payload.restaurantAccent};
+    }
   }
   const saved = await updateAvatarClient(slug, changes);
   return Response.json({ ok: true, avatar: saved });
@@ -62,3 +75,4 @@ export async function DELETE(request) {
   const deleted = await deleteAvatarClient(slug);
   return Response.json({ ok: deleted });
 }
+

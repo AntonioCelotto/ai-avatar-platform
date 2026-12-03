@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { skills } from "./skills/catalog";
+import { RESTAURANT_LABEL } from "./lib/restaurant-profile.js";
 
 export default function ContactForm() {
   const [plan, setPlan] = useState("Preventivo personalizzato");
@@ -14,7 +15,9 @@ export default function ContactForm() {
   useEffect(() => {
     const receive = event => { if (skills.some(skill => skill.id === event.detail?.id)) setSkillId(event.detail.id); };
     window.addEventListener("avatarone:skill-interest", receive);
-    return () => window.removeEventListener("avatarone:skill-interest", receive);
+    const receivePlan = event => { if (event.detail?.plan === RESTAURANT_LABEL) setPlan(RESTAURANT_LABEL); };
+    window.addEventListener("avatarone:plan-interest", receivePlan);
+    return () => { window.removeEventListener("avatarone:skill-interest", receive); window.removeEventListener("avatarone:plan-interest", receivePlan); };
   }, []);
 
   async function submit(event) {
@@ -40,7 +43,7 @@ export default function ContactForm() {
   }
 
   return <form className="lead-form" onSubmit={submit}>
-    <div className="lead-grid"><label>Nome e cognome<input id="lead-name" name="name" autoComplete="name" required /></label><label>Azienda<input name="company" required /></label><label>Email<input name="email" type="email" required /></label><label>Telefono / WhatsApp<input name="phone" inputMode="tel" required /></label><label>Settore<select name="category"><option>Hotel e turismo</option><option>Beauty e benessere</option><option>Immobiliare</option><option>Formazione</option><option>Ristorazione</option><option>Sanità e servizi</option><option>Retail e fiere</option><option>Altro</option></select></label><label>Pacchetto<select value={plan} onChange={(event) => setPlan(event.target.value)}><option>AvatarOne Smart</option><option>AvatarOne Connect</option><option>AvatarOne Experience</option><option>Preventivo personalizzato</option></select></label></div>
+    <div className="lead-grid"><label>Nome e cognome<input id="lead-name" name="name" autoComplete="name" required /></label><label>Azienda<input name="company" required /></label><label>Email<input name="email" type="email" required /></label><label>Telefono / WhatsApp<input name="phone" inputMode="tel" required /></label><label>Settore<select name="category"><option>Hotel e turismo</option><option>Beauty e benessere</option><option>Immobiliare</option><option>Formazione</option><option>Ristorazione</option><option>Sanità e servizi</option><option>Retail e fiere</option><option>Altro</option></select></label><label>Pacchetto<select value={plan} onChange={(event) => setPlan(event.target.value)}><option>AvatarOne Smart</option><option>AvatarOne Connect</option><option>AvatarOne Experience</option><option>{RESTAURANT_LABEL}</option><option>Preventivo personalizzato</option></select></label></div>
     {selectedSkill ? <div className="a1-skill-interest" role="status">Skill di interesse: <strong>{selectedSkill.title}</strong><button type="button" onClick={() => setSkillId("")}>Rimuovi dalla richiesta</button></div> : null}
     <label>Raccontaci cosa deve fare il tuo avatar<textarea name="message" rows="4" placeholder="Esempio: accogliere i clienti, spiegare servizi e raccogliere contatti…" /></label>
     <label className="privacy-check"><input name="consent" type="checkbox" required /> Ho letto la <a href="/privacy" target="_blank">privacy policy</a> e autorizzo il contatto commerciale.</label>
@@ -48,3 +51,4 @@ export default function ContactForm() {
     {status ? <p className="form-status" role="status">{status}</p> : null}
   </form>;
 }
+

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import RestaurantCreator from "./restaurant-creator";
 
 const STORAGE_KEY = "avatarone:custom-avatars";
 const EMPTY_MEDIA = { imageDataUrl: "", imageName: "", videoDataUrl: "", videoName: "", idleDataUrl: "", idleName: "", voiceDataUrl: "", voiceName: "" };
@@ -11,6 +12,7 @@ async function readJsonResponse(response, fallback) { const text = await respons
 
 export function AvatarCreator() {
   const [packageType, setPackageType] = useState("smart");
+  const restaurant = packageType === "restaurant";
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -137,7 +139,8 @@ export function AvatarCreator() {
   }
 
   return <div className="creator-flow">
-    <div className="platform-creator-card"><label htmlFor="avatarPackageType"><strong>Pacchetto acquistato dal cliente</strong></label><select id="avatarPackageType" value={packageType} onChange={(event) => setPackageType(event.target.value)}><option value="smart">AvatarOne Smart · AI conversazionale · €39/mese</option><option value="connect">AvatarOne Connect · AI e integrazioni · €99/mese</option><option value="experience">AvatarOne Experience · AI immersiva · su preventivo</option></select><p>{packageType === "smart" ? "AI, chat e voce, conoscenza aziendale, link e QR code." : packageType === "connect" ? "Tutte le funzioni Smart, con integrazioni API per gestionali e software su progetto." : "Tutte le funzioni Connect, video di riposo e parlato, ascolto continuo, modalità immersiva e integrazioni avanzate su progetto."}</p></div>
+    <div className="platform-creator-card"><label htmlFor="avatarPackageType"><strong>Pacchetto acquistato dal cliente</strong></label><select id="avatarPackageType" value={packageType} onChange={(event) => setPackageType(event.target.value)}><option value="smart">AvatarOne Smart · AI conversazionale · €39/mese</option><option value="connect">AvatarOne Connect · AI e integrazioni · €99/mese</option><option value="experience">AvatarOne Experience · AI immersiva · su preventivo</option><option value="restaurant">Mia Restaurant · totem e menu · su preventivo</option></select><p>{restaurant ? "Crea un totem con menu e identità da configurare per ogni locale." : packageType === "smart" ? "AI, chat e voce, conoscenza aziendale, link e QR code." : packageType === "connect" ? "Tutte le funzioni Smart, con integrazioni API per gestionali e software su progetto." : "Tutte le funzioni Connect, video di riposo e parlato, ascolto continuo, modalità immersiva e integrazioni avanzate su progetto."}</p></div>
+    {restaurant ? <RestaurantCreator /> : <>
     <form className="platform-creator-card" onSubmit={createConfiguration}><label htmlFor="creatorPrompt">Descrivi cosa vuoi creare</label><textarea id="creatorPrompt" onChange={(e) => setPrompt(e.target.value)} placeholder="Esempio: crea Ettore, assistente commerciale che presenta prodotti e servizi alle aziende." value={prompt} /><button disabled={loading} type="submit">{loading ? "Sto creando…" : draft ? "↻ Rigenera con AI" : "✨ Crea con AI"}</button></form>
     {error ? <p role="alert" className="creator-message creator-message--error" style={{background:"#fff1f2",color:"#9f1239",border:"2px solid #fb7185",padding:16,borderRadius:12,fontWeight:700}}>{error}</p> : null}
     {publishStep ? <p role="status" style={{background:"#eaf2ff",color:"#123e75",padding:16,borderRadius:12,fontWeight:700}}>{publishStep}</p> : null}
@@ -149,6 +152,7 @@ export function AvatarCreator() {
       <CreatorBlock number="5" title="Test e pubblicazione" text="Prima della pubblicazione controlliamo identità, media, voce e sito."><div className="creator-status-grid"><span className="is-ready">Identità</span><span className={preview.image || preview.video ? "is-ready" : ""}>Media</span><span className="is-ready">Voce</span><span className={knowledgeUrl.trim() || knowledgeNotes ? "is-ready" : ""}>Knowledge</span><span>{preview.video ? "Video parlante" : "Foto statica"}</span></div><label className="creator-consent"><input checked={consent} type="checkbox" onChange={(e) => setConsent(e.target.checked)} /> Confermo di avere l’autorizzazione a utilizzare immagine, video e voce caricati.</label><button className="creator-publish" disabled={publishLoading} type="button" onClick={publishAvatar}>{publishLoading ? "Importazione e pubblicazione…" : "Pubblica persona digitale"}</button></CreatorBlock>
     </div> : null}
     {created ? <div className="creator-result" id="avatar-published-result"><div><span>✓ Persona digitale pubblicata</span><strong>{created.name}</strong><small>{created.companyName}</small></div><div className="creator-result-actions"><a href={`/avatar/${created.slug}`} target="_blank" rel="noopener noreferrer">Apri e prova {created.name} ↗</a><label style={{display:"block",width:"100%",marginTop:12}}>Link pubblico avatar<input readOnly value={typeof window !== "undefined" ? `${window.location.origin}/avatar/${created.slug}` : `/avatar/${created.slug}`} onClick={(event) => event.currentTarget.select()} style={{display:"block",width:"100%",padding:12,color:"#17212b",background:"#fff"}} /></label><button type="button" onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/avatar/${created.slug}`)}>Copia link avatar</button><a href={`/platform/knowledge?client=${created.slug}`}>Carica PDF e conoscenza</a></div></div> : null}
+    </>}
   </div>;
 }
 
@@ -160,3 +164,4 @@ export function CreatedAvatarCards({ excludedSlugs = [] }) {
   useEffect(() => { const refresh = () => setAvatars(readAvatars()); refresh(); addEventListener("avatarone:avatars-changed", refresh); addEventListener("storage", refresh); return () => { removeEventListener("avatarone:avatars-changed", refresh); removeEventListener("storage", refresh); }; }, []);
   return avatars.filter((avatar) => !excludedSlugs.includes(avatar.slug)).map((avatar) => <article className="platform-client-card" key={avatar.slug}><div className="platform-client-head"><div className="platform-client-avatar">✨</div><mark>{avatar.cloud ? "Cloud" : "Test"}</mark></div><div className="platform-client-title"><span>AI</span><div><h3>{avatar.name}</h3><p>{avatar.companyName}</p></div></div><div className="platform-client-meta"><span>{avatar.category}</span><span>{avatar.voice === "elevenlabs" ? "ElevenLabs" : "Voce AI"}</span></div><div className="platform-client-launch"><span>{avatar.mediaMode === "video" ? "Video dinamico" : avatar.mediaMode === "image" ? "Immagine" : "Creator Beta"}</span><strong>Pronto</strong></div><div className="platform-client-actions"><a className="platform-open-button" href={`/avatar/${avatar.slug}`} target="_blank">Apri e prova {avatar.name} <span>↗</span></a><span className="platform-local-label">{avatar.cloud ? "Salvato nel cloud" : "Salvato su questo dispositivo"}</span></div></article>);
 }
+

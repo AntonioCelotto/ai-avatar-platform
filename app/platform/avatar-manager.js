@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { isRestaurant, restaurantDefaults } from "../lib/restaurant-profile.js";
 
 export default function AvatarManager({ client }) {
   const router = useRouter();
+  const restaurant = isRestaurant(client);
   const [open, setOpen] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
@@ -44,7 +46,8 @@ export default function AvatarManager({ client }) {
     voiceProvider: client.voice_provider || "openai",
     voiceId: client.voice_id || "",
     voiceLabel: client.voice_label || "",
-    status: client.status || "active"
+    status: client.status || "active",
+    ...(restaurant ? {restaurantLogo:client.features?.restaurantLogo || "",restaurantAccent:client.theme?.accent || restaurantDefaults.color} : {})
   });
   const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
@@ -72,6 +75,7 @@ export default function AvatarManager({ client }) {
   return <div className="avatar-manager"><button className="platform-manage-link" onClick={() => setOpen((value) => !value)} type="button">{open ? "Chiudi gestione" : "Gestisci AI"}</button>{open ? <form className="avatar-manager-form" onSubmit={save}>
     <label>Nome<input value={form.name} onChange={(event) => update("name", event.target.value)} /></label>
     <label>Azienda<input value={form.companyName} onChange={(event) => update("companyName", event.target.value)} /></label>
+    {restaurant ? <><label>Logo totem (URL HTTPS)<input type="url" maxLength={2048} value={form.restaurantLogo} onChange={(event) => update("restaurantLogo", event.target.value)} /></label><label>Colore totem<input type="color" value={form.restaurantAccent} onChange={(event) => update("restaurantAccent", event.target.value)} /></label></> : null}
     <label>Categoria<input value={form.category} onChange={(event) => update("category", event.target.value)} /></label>
     <label>Sito<input placeholder="https://..." value={form.website} onChange={(event) => update("website", event.target.value)} /></label>
     <label>WhatsApp<input placeholder="393..." value={form.whatsappPhone} onChange={(event) => update("whatsappPhone", event.target.value)} /></label>
@@ -91,3 +95,4 @@ export default function AvatarManager({ client }) {
     <div className="avatar-manager-actions"><button disabled={working || mediaUploading} type="submit">Salva modifiche</button>{!["new-digital-app", "demo-cliente-01"].includes(client.slug) ? <button className="danger-button" disabled={working} onClick={remove} type="button">Elimina AI</button> : null}</div>
   </form> : null}</div>;
 }
+
