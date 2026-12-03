@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { isRestaurant, restaurantDefaults } from "../lib/restaurant-profile.js";
+import { logoFileTypes, saveAvatarMedia, uploadAvatarMedia } from "./avatar-media-upload";
 
 export default function AvatarManager({ client }) {
   const router = useRouter();
@@ -17,22 +18,15 @@ export default function AvatarManager({ client }) {
   const [idleVideoUrl, setIdleVideoUrl] = useState(client.features?.idleVideoUrl || "");
   async function uploadMedia(file, kind) {
     if (!file) return;
-    if (file.size > 30 * 1024 * 1024) { setError("File troppo grande: massimo 30 MB."); return; }
     setMediaUploading(true); setError(""); setMediaNotice("");
     try {
-      const prep = await fetch("/api/avatar-creator", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "create_media_upload", slug: client.slug, kind, fileName: file.name, fileType: file.type }) });
-      const data = await prep.json();
-      if (!prep.ok || !data.upload?.signedUrl) throw new Error(data.error || "Preparazione upload non riuscita.");
-      const sent = await fetch(data.upload.signedUrl, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "false" }, body: file });
-      if (!sent.ok) throw new Error("Caricamento file non riuscito.");
-      const url = data.upload.publicUrl || data.upload.url;
-      if (!url) throw new Error("URL del file non disponibile.");
-      const changes = kind === "image" ? { avatarPosterUrl: url } : kind === "idle" ? { idleVideoUrl: url } : { avatarVideoUrl: url, mediaMode: "video" };
-      const saved = await fetch("/api/avatar-clients", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: client.slug, ...changes }) });
-      const result = await saved.json();
-      if (!saved.ok) throw new Error(result.error || "Il file è stato caricato ma non associato all’avatar.");
-      if (kind === "image") setPosterUrl(url); else if (kind === "idle") setIdleVideoUrl(url); else { setVideoUrl(url); update("mediaMode", "video"); }
-      setMediaNotice(`${kind === "image" ? "Fotografia" : "Video"} caricato e salvato sull’avatar. Puoi aprire il link pubblico per provarlo.`);
+      const url = await uploadAvatarMedia(file, client.slug, kind);
+      await saveAvatarMedia(client.slug, kind, url);
+      if (kind === "logo") update("restaurantLogo", url);
+      else if (kind === "image") setPosterUrl(url);
+      else if (kind === "idle") setIdleVideoUrl(url);
+      else { setVideoUrl(url); update("mediaMode", "video"); }
+      setMediaNotice("File caricato e salvato. Puoi aprire il link pubblico per provarlo.");
     } catch (e) { setError(e.message); } finally { setMediaUploading(false); }
   }
   const [form, setForm] = useState({
@@ -75,7 +69,7 @@ export default function AvatarManager({ client }) {
   return <div className="avatar-manager"><button className="platform-manage-link" onClick={() => setOpen((value) => !value)} type="button">{open ? "Chiudi gestione" : "Gestisci AI"}</button>{open ? <form className="avatar-manager-form" onSubmit={save}>
     <label>Nome<input value={form.name} onChange={(event) => update("name", event.target.value)} /></label>
     <label>Azienda<input value={form.companyName} onChange={(event) => update("companyName", event.target.value)} /></label>
-    {restaurant ? <><label>Logo totem (URL HTTPS)<input type="url" maxLength={2048} value={form.restaurantLogo} onChange={(event) => update("restaurantLogo", event.target.value)} /></label><label>Colore totem<input type="color" value={form.restaurantAccent} onChange={(event) => update("restaurantAccent", event.target.value)} /></label></> : null}
+    {restaurant ? <><label>Logo del locale{form.restaurantLogo ? <img className="restaurant-logo-preview" src={form.restaurantLogo} alt="Logo attuale" /> : null}<input type="file" accept={logoFileTypes} disabled={mediaUploading || working} onChange={(event) => {const file = event.target.files?.[0]; event.target.value = ""; uploadMedia(file, "logo");}} /><small>PNG, JPG o WebP · massimo 5 MB</small></label><label>Colore totem<input type="color" value={form.restaurantAccent} onChange={(event) => update("restaurantAccent", event.target.value)} /></label></> : null}
     <label>Categoria<input value={form.category} onChange={(event) => update("category", event.target.value)} /></label>
     <label>Sito<input placeholder="https://..." value={form.website} onChange={(event) => update("website", event.target.value)} /></label>
     <label>WhatsApp<input placeholder="393..." value={form.whatsappPhone} onChange={(event) => update("whatsappPhone", event.target.value)} /></label>

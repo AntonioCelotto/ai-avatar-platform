@@ -562,3 +562,17 @@ body:has(.knowledge-shell) {
 .platform-experience-highlight{margin:22px 0;padding:23px 26px;border-radius:24px;background:linear-gradient(115deg,#0c2441,#175b83);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 14px 32px rgba(18,65,107,.17)}
 .platform-experience-highlight strong{display:block;font-size:19px;margin:6px 0}.platform-experience-highlight p{color:#d2e6f7;margin:0;font-size:13px;line-height:1.6}.platform-experience-highlight small{color:#8de6ee;font-weight:800;letter-spacing:.1em}.platform-experience-highlight a{display:inline-flex;padding:13px 18px;border-radius:12px;background:#d8faff;color:#0b3e58;font-weight:800;white-space:nowrap}
 @media(max-width:680px){.platform-experience-highlight{flex-direction:column;align-items:stretch}.platform-experience-highlight a{justify-content:center}}
+
+.restaurant-creator { display: grid; gap: 16px; }
+#nuovo-cliente:has(.restaurant-creator) .platform-wizard { display: none; }
+.restaurant-creator h3, .restaurant-creator p { margin: 0; }
+.restaurant-creator p, .restaurant-creator small { color: var(--apple-muted); }
+.restaurant-creator-fields { align-items: start; }
+.restaurant-creator-fields input[type="file"] { min-width: 0; }
+.restaurant-media-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.restaurant-media-fields label { display: grid; gap: 7px; flex: 1 1 220px; min-width: 0; font-size: 13px; font-weight: 700; }
+.restaurant-media-fields input { min-width: 0; max-width: 100%; }
+.restaurant-creator > button { justify-self: start; min-width: 0; }
+.restaurant-creator-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; }
+.restaurant-creator-actions .creator-publish { display: inline-flex; align-items: center; text-decoration: none; }
+.restaurant-logo-preview { width: 96px; height: 56px; object-fit: contain; object-position: left center; }
