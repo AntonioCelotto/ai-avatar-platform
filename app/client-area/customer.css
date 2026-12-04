@@ -4,3 +4,9 @@
 html:has(.a1-customer),body:has(.a1-customer){width:100%!important;height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch}
 body:has(.a1-customer){display:block!important;place-items:initial!important}
 .a1-customer{width:100%}
+
+.a1-menu-photo{min-width:0;margin-bottom:14px}
+.a1-menu-photo label{margin-bottom:5px}
+.a1-menu-photo small{margin-top:5px}
+.a1-menu-photo-preview{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.a1-menu-photo-preview img{object-fit:contain;background:#f4f7fa;border-radius:8px}

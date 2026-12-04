@@ -4,11 +4,32 @@ import {isAdminRequest} from '../../lib/admin-auth';
 import {getClientSessionFromRequest} from '../../lib/client-auth';
 import {customerDb,canEdit,sameOrigin,safeClient,customerModules} from '../../lib/customer-store';
 import {readWorkspace,validateDraft,menuText,validateMenu,importPublicWebsite} from '../../lib/customer-knowledge';
-import {getAvatarClientBySlug,createAvatarKnowledgeSignedUpload,downloadKnowledgeFile} from '../../lib/supabase-server';
+import {getAvatarClientBySlug,createAvatarKnowledgeSignedUpload,downloadKnowledgeFile,uploadAvatarMedia} from '../../lib/supabase-server';
 import {enforceRateLimit} from '../../lib/rate-limit';
+import {menuPhotoExtensions,menuPhotoMaxBytes,menuPhotoType} from '../../lib/menu-photo';
 export const maxDuration=60;
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'no-store'};
+async function uploadMenuPhoto(request){
+ const length=Number(request.headers.get('content-length'));
+ if(length>menuPhotoMaxBytes+8192)return Response.json({error:'Scegli una foto fino a 3 MB.'},{status:413,headers});
+ const form=await request.formData();
+ const auth=await authorize(request,form.get('slug'),true);
+ if(!auth||!customerModules(auth.client).restaurantMenu)return Response.json({error:'Non hai accesso alla gestione delle foto di questo menu.'},{status:403,headers});
+ const file=form.get('photo');
+ if(!(file instanceof File)||!file.size||file.size>menuPhotoMaxBytes)throw new Error('Scegli una foto fino a 3 MB.');
+ const bytes=Buffer.from(await file.arrayBuffer());
+ const type=menuPhotoType(bytes);
+ if(!type||file.type!==type)throw new Error('Il file deve essere una foto PNG, JPG o WebP valida.');
+ const url=await uploadAvatarMedia({
+  dataUrl:`data:${type};base64,${bytes.toString('base64')}`,
+  fileName:`menu-${crypto.randomUUID()}.${menuPhotoExtensions[type]}`,
+  slug:auth.client.slug,
+  kind:'image'
+ });
+ if(!url)throw new Error('Caricamento della foto non riuscito.');
+ return Response.json({url},{status:201,headers});
+}
 async function authorize(request,slug,write=false){
  if(!/^[a-zA-Z0-9_-]{1,80}$/.test(slug||''))return null;
  const admin=isAdminRequest(request);
@@ -29,6 +50,7 @@ export async function POST(request){
  if(!sameOrigin(request))return Response.json({error:'Origine non valida.'},{status:403,headers});
  const limited=enforceRateLimit(request,'client-knowledge',{limit:30,windowMs:60000});if(limited)return limited;
  try{
+ if(request.headers.get('content-type')?.startsWith('multipart/form-data'))return await uploadMenuPhoto(request);
  const p=await request.json(),auth=await authorize(request,p.slug,true);
  if(!auth)return Response.json({error:'Non hai il permesso di modificare questo avatar.'},{status:403,headers});
  const {client,actor}=auth;
