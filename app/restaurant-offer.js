@@ -16,7 +16,9 @@ export function RestaurantPromotion() {
         <ul><li>Ordini da schermo e a voce</li><li>Menu, prezzi e allergeni gestiti dal locale</li><li>Integrazioni con cassa e pagamenti su progetto</li></ul>
         <div className="a1-restaurant-links"><QuoteLink /><a href={RESTAURANT_DEMO} target="_blank" rel="noreferrer">Prova la demo Green Bar</a></div>
       </div>
-      <img className="a1-restaurant-portrait" src={restaurantDefaults.poster} alt="Mia, l’assistente di AvatarOne Restaurant" loading="lazy" />
+      <div className="a1-restaurant-visual">
+        <img className="a1-restaurant-portrait" src={restaurantDefaults.poster} alt="Mia, l’assistente di AvatarOne Restaurant" loading="lazy" />
+      </div>
     </article>
   </section>;
 }

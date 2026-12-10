@@ -28,6 +28,12 @@ const plans = [
   { name: "AvatarOne Experience", price: "Su preventivo", monthly: "Progetto e canone personalizzati", items: ["Tutte le funzionalità Connect", "Video respirazione e video durante il parlato", "Ascolto continuo e modalità immersiva", "Esperienza su tablet, totem e monitor touch", "Possibilità di creare API e integrazioni avanzate con gestionali e software", "Hardware, integrazioni e lip-sync Live Premium su preventivo"] }
 ];
 
+const experienceHardware = [
+  { image: "/experience-hardware/box-farmacia.webp", width: 340, height: 442, title: "Box da banco", caption: "Emma per l’accoglienza in farmacia." },
+  { image: "/experience-hardware/totem-officina.webp", width: 680, height: 850, title: "Totem su piantana", caption: "Enzo per l’assistenza in officina." },
+  { image: "/experience-hardware/totem-ristorazione.webp", width: 653, height: 980, title: "Chiosco per la ristorazione", caption: "Menu digitale e ordine sullo schermo." }
+];
+
 export const metadata = {
   title: "AvatarOne · Persone digitali AI per aziende",
   description: "AvatarOne Smart, Connect ed Experience: avatar AI da siti e PDF, integrazioni API e progetti su misura per web, box e totem. Link condivisibile per ogni soluzione.",
@@ -54,13 +60,22 @@ export default function LandingPage(){return <main className="landing">
       <small>Qui puoi provare la demo sanitaria con dati e operazioni simulate. Hardware e integrazioni sono definiti e quotati per ogni progetto.</small>
     </div>
     <div className="a1-experience-product">
-      <div className="a1-experience-product-label"><span>IL BOX PRENDE VITA</span><p>Tocca lo schermo per aprire la demo</p></div>
-      <Link className="a1-black-totem" href="/experience/giulia" target="_blank" rel="noreferrer" aria-label="Apri la demo interattiva di Giulia Experience">
-        <div className="a1-black-totem-brand"><img src="/icon.svg" alt="" /><span>AvatarOne<small>EXPERIENCE BOX</small></span><span className="a1-black-totem-camera" aria-hidden="true" /></div>
-        <div className="a1-black-totem-screen"><img src="https://gwqkqbmwanbyqwhvvdup.supabase.co/storage/v1/object/public/avatar-media/giulia-new-digital-app/image-1794302805384-assistente-ai-in-studio-futuristico.png" alt="Giulia a figura intera, assistente per l’accoglienza nel box AvatarOne" loading="lazy" /><span className="a1-black-totem-badge">GIULIA / DEMO SANITARIA</span><span className="a1-black-totem-play"><span aria-hidden="true">▶</span>Avvia l’esperienza</span></div>
-        <div className="a1-black-totem-footer"><span aria-hidden="true">◌</span> Una domanda. Una conversazione.</div>
+      <Link className="a1-experience-demo" href="/experience/giulia" target="_blank" rel="noreferrer" aria-label="Apri la demo interattiva di Giulia Experience">
+        <img src="/experience-hardware/totem-giulia.webp" alt="Totem AvatarOne Experience a grandezza naturale con Giulia a figura intera" loading="lazy" />
+        <span><span aria-hidden="true">▶</span> Avvia l’esperienza con Giulia</span>
       </Link>
-      <p className="a1-experience-prompt"><span>PROVA A CHIEDERE</span>«Dove si trova l’ambulatorio di cardiologia?»</p>
+      <p className="a1-experience-prompt">Prova a chiedere «Dove si trova l’ambulatorio di cardiologia?»</p>
+    </div>
+    <div className="a1-experience-formats">
+      <h3>Box e totem per ogni ambiente</h3>
+      <div className="a1-experience-format-grid">
+        {experienceHardware.map(({ image, width, height, title, caption }) => (
+          <figure key={image}>
+            <img src={image} alt={title + " AvatarOne"} width={width} height={height} loading="lazy" />
+            <figcaption><strong>{title}</strong><p>{caption}</p></figcaption>
+          </figure>
+        ))}
+      </div>
     </div>
   </section>
   <section className="section" id="funzioni"><div className="section-head"><p className="eyebrow">Un prodotto, molti settori</p><h2>Non è un semplice chatbot.</h2><p>AvatarOne unisce identità visiva, conversazione, conoscenza aziendale e acquisizione contatti.</p></div><div className="feature-grid">{features.map(([icon,title,text])=><article className="feature-card" key={title}><span>{icon}</span><h3>{title}</h3><p>{text}</p></article>)}</div></section>
