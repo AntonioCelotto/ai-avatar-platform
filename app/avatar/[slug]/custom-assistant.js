@@ -498,6 +498,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   function activateMicrophone() {
     if (canStop) { stopSpeech(); return; }
     if (useRecording) { unlockAudio(); recording.toggle(); return; }
+    if (isMia && !canUseSpeech) {
+      setMicError(immersive ? "Microfono non disponibile. Tocca Riduci per scrivere." : "Microfono non disponibile. Puoi scrivere la domanda.");
+      return;
+    }
     toggleListening();
   }
 
@@ -545,8 +549,13 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       {isMia && miaMode === "business" && <a className="mia-business-quote" href="/#contatti">Richiedi preventivo</a>}
       <div className={`action-dock ${whatsappUrl ? "" : "action-dock--chat-only"}`}>
         <form className="composer" onSubmit={(event) => { event.preventDefault(); if (!isMia || recording.phase === "idle") send(input); }}>
-          <button className={`icon-button ${micEnabled || recording.phase === "recording" ? "is-listening" : ""}`} disabled={(!canUseSpeech && !useRecording && !canStop) || recording.phase === "starting" || recording.phase === "transcribing"} onClick={activateMicrophone} type="button" aria-label={microphoneLabel}>
-            <span className="mic-symbol" aria-hidden="true" />
+          <button className={`icon-button ${micEnabled || recording.phase === "recording" ? "is-listening" : ""}`} disabled={(!isMia && !canUseSpeech && !canStop) || recording.phase === "starting" || recording.phase === "transcribing"} onClick={activateMicrophone} type="button" aria-label={microphoneLabel}>
+            {isMia ? (
+              <svg className="mia-mic-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="9" y="2.5" width="6" height="12" rx="3" />
+                <path d="M5.5 10.5v1a6.5 6.5 0 0 0 13 0v-1M12 18v4m-3 0h6" />
+              </svg>
+            ) : <span className="mic-symbol" aria-hidden="true" />}
             <span className="voice-label">{canStop || micEnabled ? "Stop" : recording.phase === "recording" ? "Invia" : "Parla"}</span>
           </button>
           <input aria-label="Messaggio" onChange={(event) => setInput(event.target.value)} placeholder={tenant.inputPlaceholder} value={input} />
