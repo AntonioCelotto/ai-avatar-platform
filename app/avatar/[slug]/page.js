@@ -3,6 +3,7 @@ import { getAvatarClientBySlug, getAvatarKnowledgeText } from "../../lib/supabas
 import { redirect } from "next/navigation";
 import EthrasolExperience from "./ethrasol-experience";
 import { ETHRASOL_SLUG } from "../../lib/ethrasol-catalog";
+import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 import { isRestaurant } from "../../lib/restaurant-profile.js";
 
 export async function generateMetadata({ params }) {
@@ -30,8 +31,12 @@ export default async function CustomAvatarPage({ params }) {
   let cloudAvatar = null;
   try {
     cloudAvatar = await getAvatarClientBySlug(slug);
-    if (cloudAvatar?.id && !isRestaurant(cloudAvatar)) cloudAvatar.website_knowledge = await getAvatarKnowledgeText(cloudAvatar.id);
+    if (cloudAvatar?.id && slug !== MIA_PUBLIC_SLUG && !isRestaurant(cloudAvatar)) cloudAvatar.website_knowledge = await getAvatarKnowledgeText(cloudAvatar.id);
   } catch {}
+  if (slug === MIA_PUBLIC_SLUG && cloudAvatar) {
+    const { notes, website_knowledge, personality, ...publicAvatar } = cloudAvatar;
+    cloudAvatar = publicAvatar;
+  }
   if (isRestaurant(cloudAvatar)) redirect(`/mia-restaurant/totem.html?client=${encodeURIComponent(slug)}`);
   if (slug === ETHRASOL_SLUG && cloudAvatar?.status === "active") return <EthrasolExperience slug={slug} initialAvatar={cloudAvatar} />;
   const isExperience = cloudAvatar?.features?.packageType === "experience";

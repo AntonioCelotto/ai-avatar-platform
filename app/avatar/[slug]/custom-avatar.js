@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AvatarVideo } from "../../avatar-video";
 import CustomAssistant from "./custom-assistant";
 import AvatarInstall from "./install-avatar";
+import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 
 const STORAGE_KEY = "avatarone:custom-avatars";
 
@@ -108,7 +109,7 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
     : undefined;
 
   return (
-    <main className={`mobile-chat-shell custom-avatar-shell ${immersive ? "avatar-immersive" : ""} ${experienceMode ? "giulia-framing" : ""}`} style={tenant.theme}>
+    <main className={`mobile-chat-shell custom-avatar-shell ${immersive ? "avatar-immersive" : ""} ${experienceMode ? "giulia-framing" : ""} ${tenant.slug === MIA_PUBLIC_SLUG ? "mia-nda-shell" : ""}`} style={tenant.theme}>
       <style>{`
         .custom-avatar-shell.avatar-immersive { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; overflow: hidden !important; z-index: 2147483000 !important; display: flex !important; flex-direction: column !important; background: #06121e !important; }
         .avatar-immersive .avatar-stage { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; }

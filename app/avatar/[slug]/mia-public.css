@@ -1,0 +1,139 @@
+.mia-nda-shell .assistant-panel {
+  display:flex;
+  flex-direction:column;
+}
+
+.mia-nda-shell .assistant-panel .messages {
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+
+.mia-mode-switch {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 12px 0;
+  flex:none;
+}
+
+.mia-mode-switch button,
+.mia-timer button {
+  min-height:40px;
+  padding:6px 15px;
+  border:1px solid #6fbec577;
+  border-radius:999px;
+  background:#102639;
+  color:#e7faff;
+  font:700 14px system-ui,sans-serif;
+  cursor:pointer;
+}
+
+.mia-mode-switch button[aria-pressed="true"] {
+  border-color:#9af7ed;
+  background:#a5f2e9;
+  color:#06242c;
+}
+
+.mia-mode-switch button:disabled { opacity:.72; cursor:default; }
+
+.mia-nda-shell .mia-initial-suggestions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  padding:8px 0 2px;
+}
+
+.mia-nda-shell .mia-initial-suggestions button {
+  min-height:38px;
+  font-size:13px;
+  padding:6px 10px;
+}
+
+.mia-answer-sources {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 10px;
+  padding-top:8px;
+  font-size:13px;
+}
+
+.mia-answer-sources a { color:inherit; text-decoration:underline; text-underline-offset:2px; overflow-wrap:anywhere; }
+
+.mia-timer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin:4px 12px;
+  padding:4px 8px 4px 12px;
+  border:1px solid #6fbec56b;
+  border-radius:12px;
+  background:#143748;
+  color:#e2fcff;
+  font-variant-numeric:tabular-nums;
+}
+
+.mia-timer button { min-height:34px; padding:4px 11px; }
+.mia-business-quote { align-self:flex-start; margin:4px 12px; color:#b3f6ee; font-size:14px; font-weight:700; text-underline-offset:3px; }
+
+.mia-nda-shell:not(.avatar-immersive) .assistant-workspace {
+  overflow:visible;
+}
+
+.mia-nda-shell.avatar-immersive .mia-mode-switch,
+.mia-nda-shell.avatar-immersive .mia-timer {
+  position:fixed;
+  left:12px;
+  width:max-content;
+  max-width:calc(100vw - 90px);
+  pointer-events:auto;
+}
+
+.mia-nda-shell.avatar-immersive .mia-mode-switch { top:max(106px, calc(env(safe-area-inset-top) + 82px)); padding:0; }
+.mia-nda-shell.avatar-immersive .mia-timer { bottom:max(70px, calc(env(safe-area-inset-bottom) + 58px)); margin:0; }
+.mia-nda-shell.avatar-immersive .mia-business-quote { display:none; }
+
+@media (min-width:861px) {
+  .mia-nda-shell:not(.avatar-immersive) {
+    display:grid !important;
+    width:min(1220px,100%) !important;
+    height:100dvh !important;
+    max-height:100dvh !important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    grid-template-rows:minmax(0,1fr) !important;
+  }
+  .mia-nda-shell:not(.avatar-immersive) .assistant-workspace { height:100%; min-width:0; }
+  .mia-nda-shell:not(.avatar-immersive) .assistant-panel { height:100%; min-height:0; }
+  .mia-nda-shell:not(.avatar-immersive) .avatar-stage { height:100% !important; min-height:0 !important; }
+  .mia-nda-shell:not(.avatar-immersive) .avatar-frame { height:100% !important; max-height:100%; }
+}
+
+@media (max-width:860px) {
+  .custom-avatar-shell.mia-nda-shell:not(.avatar-immersive) {
+    height:auto !important;
+    max-height:none !important;
+    overflow:visible !important;
+  }
+  .custom-avatar-shell.mia-nda-shell:not(.avatar-immersive) .avatar-stage {
+    height:clamp(195px,39dvh,350px) !important;
+  }
+  .mia-nda-shell:not(.avatar-immersive) .assistant-panel .messages { max-height:clamp(120px,24dvh,220px) !important; }
+  .mia-nda-shell:not(.avatar-immersive) .composer input { font-size:16px !important; }
+  .mia-nda-shell:not(.avatar-immersive) .order-bar { display:none !important; }
+}
+
+@media (max-width:460px) {
+  .mia-nda-shell:not(.avatar-immersive) .action-dock { flex-wrap:wrap; gap:5px; }
+  .mia-nda-shell:not(.avatar-immersive) .composer { flex:1 1 190px; min-width:0; }
+  .mia-nda-shell:not(.avatar-immersive) .composer input { min-width:0; }
+}
+
+@media (max-width:860px) {
+  html:has(.mia-nda-shell:not(.avatar-immersive)),
+  body:has(.mia-nda-shell:not(.avatar-immersive)) {
+    height:auto;
+    overflow:auto;
+  }
+}

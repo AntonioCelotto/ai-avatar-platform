@@ -4,6 +4,8 @@ import { enforceRateLimit, requestIp } from "../../lib/rate-limit";
 import { demoCupQuery, DEMO_SLUG } from "../../lib/cup-demo";
 import { ETHRASOL_SLUG } from "../../lib/ethrasol-catalog.js";
 import { ethrasolResponse } from "../../lib/ethrasol-chat.js";
+import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
+import { miaCitations, miaInstructions } from "../../lib/mia-public-chat.js";
 
 export const maxDuration = 60;
 
@@ -29,7 +31,8 @@ export async function POST(request) {
     try{verifiedPortalScope=await portalScope(request,payload.catalogContext?.networkId);}catch(error){return Response.json({error:error.message},{status:error.status||403,headers:{'Cache-Control':'no-store'}});}
   }
   const latestQuestion = [...messages].reverse().find((item) => item.role === "user")?.content || "";
-  const knowledge = await getAvatarKnowledgeText(avatar.id, latestQuestion).catch(() => "");
+  const miaMode = slug === MIA_PUBLIC_SLUG ? (payload.mode === "casa" ? "casa" : "business") : null;
+  const knowledge = miaMode === "casa" ? "" : await getAvatarKnowledgeText(avatar.id, latestQuestion).catch(() => "");
   // CUP demo actions are explicit, confirmed, and isolated to Giulia.
   if (slug === DEMO_SLUG) {
     const q = latestQuestion.toLocaleLowerCase("it").trim();
@@ -80,7 +83,7 @@ export async function POST(request) {
     }
   }
   const cupContext = slug === DEMO_SLUG ? JSON.stringify({ services: demoCupQuery({action:"services"}), availability: demoCupQuery({action:"availability"}), directions: demoCupQuery({action:"directions"}), tickets: demoCupQuery({action:"ticket"}) }) : "";
-  const instructions = [
+  const instructions = miaMode ? miaInstructions(miaMode, knowledge || String(avatar.notes || "").slice(0, 1200)) : [
     `Sei ${String(avatar.spoken_avatar_name || avatar.avatar_name).slice(0, 50)}, assistente digitale di ${String(avatar.company_name).slice(0, 120)}.`,
     `Ruolo: ${String(avatar.personality?.role || "assistente digitale").slice(0, 500)}.`,
     `Tono: ${String(avatar.personality?.tone || "naturale e professionale").slice(0, 500)}.`,
@@ -95,12 +98,22 @@ export async function POST(request) {
     if (slug === ETHRASOL_SLUG) {
       ({data, presentation} = await ethrasolResponse({messages,instructions:scopeInstructions(verifiedPortalScope),context:{...payload.catalogContext,portalScope:verifiedPortalScope}}));
     } else {
-      const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-5.2", instructions, input: messages }) });
+      const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || "gpt-5.2",
+        instructions,
+        input: messages,
+        ...(miaMode ? { store: false } : {}),
+        ...(miaMode === "casa" ? { tools: [{ type: "web_search" }], max_tool_calls: 3 } : {})
+      }) });
       if (!response.ok) return Response.json({ error: "Risposta AI non disponibile." }, { status: 502 });
       data = await response.json();
     }
-    const rawReply = String(data.output_text || data.output?.flatMap((item) => item.content || []).map((item) => item.text || "").join("") || "").replace(/\*\*|__|`/g, "").trim();
-    const speechLimit = 380;
+    const citations = miaMode === "casa" ? miaCitations(data) : [];
+    const outputText = String(data.output_text || data.output?.flatMap((item) => item.content || []).map((item) => item.text || "").join("") || "").replace(/\*\*|__|`/g, "").trim();
+    const rawReply = citations.length
+      ? outputText.replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
+      : outputText;
+    const speechLimit = miaMode ? 680 : 380;
     let reply = rawReply;
     if (reply.length > speechLimit) {
       const within = reply.slice(0, speechLimit);
@@ -110,7 +123,7 @@ export async function POST(request) {
     }
     if (!reply) return Response.json({ error: "Risposta AI vuota." }, { status: 502 });
     insertUsageEvent({ clientId: avatar.id, eventType: "chat", units: 1, metadata: { ip: requestIp(request), inputCharacters: messages.at(-1)?.content?.length || 0, outputCharacters: reply.length } }).catch(() => {});
-    return Response.json({ reply, ...(presentation ? {presentation} : {}) }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ reply, ...(presentation ? {presentation} : {}), ...(citations.length ? { citations } : {}) }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ error: "Connessione AI non disponibile." }, { status: 502 }); }
 }
 

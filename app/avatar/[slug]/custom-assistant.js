@@ -3,9 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import CupDemoPanel from "./cup-demo-panel";
 import PharmacyDemoPanel from "./pharmacy-demo-panel";
+import { MIA_MODES, MIA_PUBLIC_SLUG, parseMiaTimer } from "../../lib/mia-public.js";
+import "./mia-public.css";
+import { useMiaRecording } from "./use-mia-recording";
+
+const miaStop = /^(?:mia[ ,]+)?(?:stop|fermati|basta)(?:[ ,]+mia)?[.! ]*$/i;
+const miaWake = /^ciao[ ,]+mia(?:[.!?, ]+|$)/i;
+
+function miaGreeting(mode) {
+  return { role: "assistant", content: MIA_MODES[mode].welcome };
+}
 
 export default function CustomAssistant({ tenant, immersive = false, onPresentation, catalogContext, ethrasolToken, speechVideoRef }) {
-  const [messages, setMessages] = useState([{ role: "assistant", content: tenant.welcomeMessage }]);
+  const isMia = tenant.slug === MIA_PUBLIC_SLUG;
+  const [miaMode, setMiaMode] = useState("casa");
+  const [messages, setMessages] = useState(() => isMia ? [miaGreeting("casa")] : [{ role: "assistant", content: tenant.welcomeMessage }]);
+  const [timerDeadline, setTimerDeadline] = useState(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const modeHistoryRef = useRef({});
+  const messageListRef = useRef(null);
+  const chatRequestRef = useRef(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
@@ -13,6 +30,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const [micError, setMicError] = useState("");
   const [speaking, setSpeaking] = useState(false);
   const [canUseSpeech, setCanUseSpeech] = useState(false);
+  const [preferRecording, setPreferRecording] = useState(false);
   const [shareNotice, setShareNotice] = useState("");
   const recognitionRef = useRef(null);
   const audioRef = useRef(null);
@@ -32,16 +50,54 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const stopRecognitionRef = useRef(null);
   const stoppedRef = useRef(false);
   const isEmma = tenant.slug === "emma-farmacia-dimostrativa";
+  const recording = useMiaRecording(isMia, (text) => sendRef.current(text), setMicError);
+  const useRecording = isMia && recording.available && (!canUseSpeech || preferRecording);
 
   const lastAssistantMessage = [...messages].reverse().find((item) => item.role === "assistant")?.content || tenant.orderFallbackText;
-  const whatsappUrl = tenant.whatsappPhone
-    ? `https://wa.me/${tenant.whatsappPhone}?text=${encodeURIComponent(`Ciao, vorrei ricevere informazioni da ${tenant.assistantName}. Ultima informazione: ${lastAssistantMessage}`)}`
+  const whatsappMessage = isMia
+    ? "Ciao, vorrei informazioni su AvatarOne dopo aver parlato con Mia."
+    : `Ciao, vorrei ricevere informazioni da ${tenant.assistantName}. Ultima informazione: ${lastAssistantMessage}`;
+  const whatsappUrl = tenant.whatsappPhone && (!isMia || miaMode === "business")
+    ? `https://wa.me/${tenant.whatsappPhone}?text=${encodeURIComponent(whatsappMessage)}`
     : "";
+
+  useEffect(() => {
+    if (isMia && messageListRef.current) messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+  }, [isMia, messages, loading]);
+
+  useEffect(() => {
+    if (!timerDeadline) return;
+    let interval;
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining === 0) {
+        clearInterval(interval);
+        if (!speakingRef.current && !continuousRef.current && "speechSynthesis" in window) {
+          const announcement = new SpeechSynthesisUtterance("Il timer è scaduto.");
+          announcement.lang = "it-IT";
+          window.speechSynthesis.speak(announcement);
+        }
+      }
+    }
+    interval = setInterval(tick, 250);
+    tick();
+    return () => clearInterval(interval);
+  }, [timerDeadline]);
+
+  function switchMiaMode(mode) {
+    if (mode === miaMode || busyRef.current || loadingRef.current) return;
+    modeHistoryRef.current[miaMode] = messages;
+    setMiaMode(mode);
+    setMessages(modeHistoryRef.current[mode] || [miaGreeting(mode)]);
+    setInput("");
+  }
 
   useEffect(() => {
     setCanUseSpeech("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
     return () => {
       continuousRef.current = false;
+      chatRequestRef.current?.abort();
       speechSequenceRef.current += 1;
       speechVideoAbortRef.current?.abort();
       clearTimeout(restartTimerRef.current);
@@ -78,6 +134,11 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
 
   function stopSpeech() {
     stoppedRef.current = true;
+    if (isMia) {
+      chatRequestRef.current?.abort();
+      chatRequestRef.current = null;
+      loadingRef.current = false;
+    }
     speechSequenceRef.current += 1;
     speechVideoAbortRef.current?.abort();
     speechVideoAbortRef.current = null;
@@ -95,7 +156,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   }
 
   function listenForStop() {
-    if (!immersive || !continuousRef.current || stopRecognitionRef.current) return;
+    if ((!immersive && !isMia) || !continuousRef.current || stopRecognitionRef.current) return;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) return;
     const rec = new Recognition();
@@ -105,14 +166,14 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     rec.interimResults = true;
     rec.onresult = (event) => {
       const spoken = Array.from(event.results || []).map((r) => r[0]?.transcript || "").join(" ").toLowerCase();
-      if (/\b(?:stop|fermati|basta)\b/i.test(spoken)) stopSpeech();
+      if (isMia ? miaStop.test(spoken.trim()) : /\b(?:stop|fermati|basta)\b/i.test(spoken)) stopSpeech();
     };
     rec.onend = () => { if (stopRecognitionRef.current === rec) { stopRecognitionRef.current = null; if (!speakingRef.current) restartListeningRef.current(); } };
     try { rec.start(); } catch { stopRecognitionRef.current = null; }
   }
 
   function cleanSpeech(text) {
-    return String(text || "").replace(/\*\*|__|`|[#>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 420);
+    return String(text || "").replace(/\*\*|__|`|[#>~]/g, "").replace(/\s+/g, " ").trim().slice(0, isMia ? 720 : 420);
   }
 
   async function prepareSpeechVideo() {
@@ -144,9 +205,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       ? voices.find((item) => /elsa|isabella|female/i.test(item.name))
       : voices.find((item) => item.lang?.startsWith("it"));
     if (selected) utterance.voice = selected;
-    utterance.onstart = () => setSpeaking(true);
+    utterance.onstart = () => { setSpeaking(true); if (isMia) listenForStop(); };
     const finish = () => {
-      if (speechVideoRef && sequence !== speechSequenceRef.current) return;
+      if ((speechVideoRef || isMia) && sequence !== speechSequenceRef.current) return;
+      if (isMia) releaseStopRecognition();
       resetSpeechVideo();
       speakingRef.current = false;
       setSpeaking(false);
@@ -210,7 +272,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       };
       let finishPlayback;
       const playbackDone = new Promise((resolve) => { finishPlayback = resolve; });
-      if (isEmma) finishPlaybackRef.current = finishPlayback;
+      if (isEmma || isMia) finishPlaybackRef.current = finishPlayback;
       audio.onended = finishPlayback;
       audio.onerror = finishPlayback;
       let signal;
@@ -231,7 +293,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       } finally {
         if (finishPlaybackRef.current === finishPlayback) finishPlaybackRef.current = null;
         // Release the voice-stop session before Emma opens the next question's microphone.
-        if (isEmma && sequence === speechSequenceRef.current) releaseStopRecognition();
+        if ((isEmma || isMia) && sequence === speechSequenceRef.current) releaseStopRecognition();
         signal?.removeEventListener("abort", finishPlayback);
         if (audio.onended === finishPlayback) {
           audio.onplaying = null;
@@ -249,11 +311,31 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   }
 
   async function send(content) {
-    const clean = String(content || "").trim();
-    if (/^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(clean)) { stopSpeech(); return; }
-    if (!clean || loadingRef.current || busyRef.current) return;
+    const original = String(content || "").trim();
+    if (isMia ? miaStop.test(original) : /^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(original)) { stopSpeech(); setInput(""); return; }
+    if (!original || loadingRef.current || busyRef.current) return;
+    const clean = isMia && miaWake.test(original) ? original.replace(miaWake, "").trim() || "Ciao Mia" : original;
+    const requestedMode = isMia && clean.match(/^(?:(?:passa|torna) (?:in|alla) )?modalità (casa|business)[.! ]*$/i)?.[1]?.toLowerCase();
+    if (requestedMode) { switchMiaMode(requestedMode); setInput(""); return; }
     unlockAudio();
     const next = [...messages, { role: "user", content: clean }];
+    const timer = isMia && miaMode === "casa" ? parseMiaTimer(clean) : null;
+    if (timer) {
+      let reply = "Dimmi la durata, ad esempio: imposta un timer di 5 minuti. Puoi usare ore, minuti e secondi fino a 24 ore.";
+      if (timer.action === "start") {
+        setSecondsLeft(timer.seconds);
+        setTimerDeadline(Date.now() + timer.seconds * 1000);
+        reply = "Timer avviato. Puoi seguire il conto alla rovescia qui nella pagina.";
+      } else if (timer.action === "cancel") {
+        setTimerDeadline(null);
+        reply = timerDeadline ? "Timer annullato." : "Non c’è un timer da annullare.";
+      }
+      setMessages([...next, { role: "assistant", content: reply }]);
+      setInput("");
+      return;
+    }
+    const controller = new AbortController();
+    chatRequestRef.current = controller;
     setMessages(next);
     setInput("");
     stoppedRef.current = false;
@@ -270,31 +352,42 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     try {
       const response = await fetch("/api/custom-chat", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json",...(ethrasolToken?{Authorization:`Bearer ${ethrasolToken}`}:{}) },
-        body: JSON.stringify({ slug: tenant.slug, messages: next, ...(catalogContext ? {catalogContext} : {}) })
+        body: JSON.stringify({ slug: tenant.slug, messages: next.slice(-10).map(({ role, content }) => ({ role, content })), ...(isMia ? { mode: miaMode } : {}), ...(catalogContext ? {catalogContext} : {}) })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       try { if (fillerRef.current) window.speechSynthesis.cancel(); } catch {}
       fillerRef.current = null;
-      if (stoppedRef.current) return;
+      if (stoppedRef.current || controller.signal.aborted) return;
       if (data.presentation && onPresentation) onPresentation(data.presentation);
       const reply = data.reply || "Non ho trovato una risposta.";
-      await speak(reply, () => setMessages((current) => [...current, { role: "assistant", content: reply }]));
-      setLoading(false);
+      const message = { role: "assistant", content: reply, citations: data.citations };
+      if (isMia) {
+        setMessages((current) => [...current, message]);
+        setLoading(false);
+        await speak(reply);
+      } else {
+        await speak(reply, () => setMessages((current) => [...current, message]));
+        setLoading(false);
+      }
     } catch {
       try { if (fillerRef.current) window.speechSynthesis.cancel(); } catch {}
       fillerRef.current = null;
-      if (stoppedRef.current) return;
+      if (stoppedRef.current || controller.signal.aborted) return;
       const fallback = "Non riesco a rispondere in questo momento. Riprova tra poco.";
       setMessages((current) => [...current, { role: "assistant", content: fallback }]);
       await speakWithBrowser(fallback);
     } finally {
-      loadingRef.current = false;
-      setLoading(false);
-      if (!speakingRef.current && !("speechSynthesis" in window && window.speechSynthesis.speaking)) {
-        busyRef.current = false;
-        restartListeningRef.current();
+      if (chatRequestRef.current === controller) {
+        chatRequestRef.current = null;
+        loadingRef.current = false;
+        setLoading(false);
+        if (!speakingRef.current && !("speechSynthesis" in window && window.speechSynthesis.speaking)) {
+          busyRef.current = false;
+          restartListeningRef.current();
+        }
       }
     }
   }
@@ -327,10 +420,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     recognition.onstart = () => { if (session !== micSessionRef.current) return; setMicError(""); setListening(true); };
     recognition.onresult = (event) => {
       if (session !== micSessionRef.current) return;
-      const result = event.results?.[isEmma ? (event.resultIndex ?? 0) : 0];
-      if (isEmma && result?.isFinal === false) return;
+      const result = event.results?.[(isEmma || isMia) ? (event.resultIndex ?? 0) : 0];
+      if ((isEmma || isMia) && result?.isFinal === false) return;
       const transcript = result?.[0]?.transcript || "";
-      if (/^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(transcript.trim())) { stopSpeech(); return; }
+      if (isMia ? miaStop.test(transcript.trim()) : /^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(transcript.trim())) { stopSpeech(); return; }
       if (transcript.trim() && continuousRef.current && !busyRef.current) {
         setInput(transcript);
         sendRef.current(transcript);
@@ -341,9 +434,13 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       setListening(false);
       if (busyRef.current || speakingRef.current || !continuousRef.current || event.error === "aborted") return;
       setMicError(event.error || "errore sconosciuto");
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed" || (isMia && event.error === "network")) {
         continuousRef.current = false;
         setMicEnabled(false);
+        if (isMia && event.error !== "not-allowed" && recording.available) {
+          setPreferRecording(true);
+          setMicError("Premi Parla per registrare una domanda.");
+        }
       }
     };
     recognition.onend = () => {
@@ -393,34 +490,62 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     startRecognition();
   }
 
+  const canStop = speaking || (isMia && loading);
+  const microphoneLabel = canStop ? `Ferma ${tenant.assistantName}`
+    : useRecording ? recording.phase === "recording" ? "Invia registrazione" : "Registra una domanda"
+    : micEnabled ? "Disattiva ascolto continuo" : `Attiva ascolto continuo con ${tenant.assistantName}`;
+
+  function activateMicrophone() {
+    if (canStop) { stopSpeech(); return; }
+    if (useRecording) { unlockAudio(); recording.toggle(); return; }
+    toggleListening();
+  }
+
+  const timerTime = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
+  const awaitingFirstQuestion = messages.length === 1;
+
   return (
     <div className="assistant-panel">
+      {isMia && <div className="mia-mode-switch" role="group" aria-label="Modalità di Mia">
+        {Object.entries(MIA_MODES).map(([id, mode]) => (
+          <button key={id} type="button" aria-pressed={miaMode === id} disabled={loading || speaking || recording.phase !== "idle"} onClick={() => switchMiaMode(id)}>{mode.label}</button>
+        ))}
+      </div>}
       <header className="assistant-header">
         <div className="assistant-title">
           <strong>Parla o scrivi a {tenant.assistantName}</strong>
           <span>Scegli come iniziare</span>
         </div>
-        <div className="assistant-status">{micError ? `Microfono: ${micError}` : speaking ? "Sta parlando" : loading ? "Sta pensando" : listening ? "Ti ascolta" : micEnabled ? "Ascolto continuo attivo" : "Pronta"}</div>
+        <div className="assistant-status">{micError ? `Microfono: ${micError}` : recording.phase === "transcribing" ? "Trascrivo…" : recording.phase === "recording" ? "Registro…" : speaking ? "Sta parlando" : loading ? "Sta pensando" : listening ? "Ti ascolta" : micEnabled ? "Ascolto continuo attivo" : "Pronta"}</div>
       </header>
+      {isMia && timerDeadline && <div className="mia-timer">
+        {secondsLeft > 0 ? <span role="timer" aria-label="Tempo rimanente">Timer {timerTime}</span> : <strong role="status">Tempo scaduto</strong>}
+        <button type="button" onClick={() => setTimerDeadline(null)}>{secondsLeft ? "Annulla" : "Chiudi"}</button>
+      </div>}
       <CupDemoPanel tenant={tenant} messages={messages} immersive={immersive} />
       <PharmacyDemoPanel tenant={tenant} messages={messages} immersive={immersive} />
-      <div className="messages" aria-live="polite">
+      <div className="messages" ref={messageListRef} aria-live="polite">
         <div className="message-list">
-          {messages.map((message, index) => <div className={`message message--${message.role}`} key={`${message.role}-${index}`}>{message.content}</div>)}
+          {messages.map((message, index) => <div className={`message message--${message.role}`} key={`${message.role}-${index}`}>{message.content}
+            {message.citations?.length > 0 && <span className="mia-answer-sources">Fonti {message.citations.map(({ url, title }) => (
+              <a key={url} href={url} target="_blank" rel="noopener noreferrer">{title}</a>
+            ))}</span>}
+          </div>)}
           {loading ? <div className="message message--assistant">Sto pensando…</div> : null}
         </div>
-        <div className="suggestions">
-          {(tenant.suggestions || []).map((suggestion) => <button disabled={loading} key={suggestion} onClick={() => send(suggestion)} type="button">{suggestion}</button>)}
+        <div className={`suggestions${isMia && awaitingFirstQuestion ? " mia-initial-suggestions" : ""}`}>
+          {(isMia ? (awaitingFirstQuestion ? MIA_MODES[miaMode].suggestions : []) : tenant.suggestions || []).map((suggestion) => <button disabled={loading} key={suggestion} onClick={() => send(suggestion)} type="button">{suggestion}</button>)}
         </div>
       </div>
+      {isMia && miaMode === "business" && <a className="mia-business-quote" href="/#contatti">Richiedi preventivo</a>}
       <div className={`action-dock ${whatsappUrl ? "" : "action-dock--chat-only"}`}>
-        <form className="composer" onSubmit={(event) => { event.preventDefault(); send(input); }}>
-          <button className={`icon-button ${micEnabled ? "is-listening" : ""}`} disabled={!canUseSpeech} onClick={speaking ? stopSpeech : toggleListening} type="button" aria-label={speaking ? `Ferma ${tenant.assistantName}` : micEnabled ? "Disattiva ascolto continuo" : `Attiva ascolto continuo con ${tenant.assistantName}`}>
+        <form className="composer" onSubmit={(event) => { event.preventDefault(); if (!isMia || recording.phase === "idle") send(input); }}>
+          <button className={`icon-button ${micEnabled || recording.phase === "recording" ? "is-listening" : ""}`} disabled={(!canUseSpeech && !useRecording && !canStop) || recording.phase === "starting" || recording.phase === "transcribing"} onClick={activateMicrophone} type="button" aria-label={microphoneLabel}>
             <span className="mic-symbol" aria-hidden="true" />
-            <span className="voice-label">{micEnabled ? "Stop" : "Parla"}</span>
+            <span className="voice-label">{canStop || micEnabled ? "Stop" : recording.phase === "recording" ? "Invia" : "Parla"}</span>
           </button>
           <input aria-label="Messaggio" onChange={(event) => setInput(event.target.value)} placeholder={tenant.inputPlaceholder} value={input} />
-          <button aria-label="Invia messaggio" className="send-button" disabled={loading || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
+          <button aria-label="Invia messaggio" className="send-button" disabled={loading || (isMia && (speaking || recording.phase !== "idle")) || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
         </form>
         {whatsappUrl ? (
           <a aria-label="Apri WhatsApp" className="whatsapp-link" href={whatsappUrl} target="_blank" rel="noreferrer"><span className="whatsapp-icon" aria-hidden="true">W</span>WhatsApp</a>

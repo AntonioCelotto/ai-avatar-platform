@@ -1,4 +1,6 @@
-function cleanSpeechInput(input) {
+import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
+
+function cleanSpeechInput(input, limit = 420) {
   return String(input || "")
     .replace(/RIEPILOGO_ORDINE[\s\S]*/g, "")
     .replace(/```[\s\S]*?```/g, " ")
@@ -11,7 +13,7 @@ function cleanSpeechInput(input) {
     .replace(/https?:\/\/\S+/g, "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 420);
+    .slice(0, limit);
 }
 
 function getElevenLabsVoiceId(tenantSlug) {
@@ -208,8 +210,8 @@ export async function POST(request) {
   } catch {
     return Response.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
-  const input = cleanSpeechInput(payload.text);
   const tenantSlug = String(payload.tenantSlug || "").slice(0, 80);
+  const input = cleanSpeechInput(payload.text, tenantSlug === MIA_PUBLIC_SLUG ? 720 : 420);
   const avatar = await getAvatarClientBySlug(tenantSlug).catch(() => null);
   if (!avatar?.id && LEGACY_TENANTS.has(tenantSlug)) {
     return generateSpeechResponse(input, tenantSlug);
