@@ -10,6 +10,7 @@ export default function sitemap() {
     { url: `${baseUrl}/ristorazione`, lastModified, changeFrequency: "monthly", priority: 0.9 },
     { url: `${baseUrl}/immobiliare`, lastModified, changeFrequency: "monthly", priority: 0.9 },
     { url: `${baseUrl}/mia`, lastModified, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${baseUrl}/mia-yacht`, lastModified, changeFrequency: "monthly", priority: 0.8 },
     { url: `${baseUrl}/privacy`, lastModified, changeFrequency: "yearly", priority: 0.3 },
     { url: `${baseUrl}/terms`, lastModified, changeFrequency: "yearly", priority: 0.3 }
   ];

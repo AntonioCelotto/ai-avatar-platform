@@ -6,6 +6,9 @@ const nextConfig = {
         source: "/avatar/enzo-new-digital-app",
         has: [{ type: "query", key: "vista", value: "diagnostica" }],
         destination: "/enzo-diagnostica/index.html"
+      }, {
+        source: "/mia-yacht",
+        destination: "/mia-yacht-assets/index.html"
       }]
     };
   },

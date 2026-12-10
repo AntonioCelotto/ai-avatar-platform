@@ -20,6 +20,7 @@ export default function ResponsiveNav({ sectorPage = false }) {
       {sectorPage ? <a href="#vantaggi" onClick={() => setOpen(false)}>Vantaggi</a> : <a href="/#funzioni" onClick={() => setOpen(false)}>Funzioni</a>}
       <a href="/#skill" onClick={() => setOpen(false)}>Skill</a>
       <Link href="/avatar#settori" onClick={() => setOpen(false)}>Settori</Link>
+      <a href="/mia-yacht" onClick={() => setOpen(false)}>MIA Yacht</a>
       {!sectorPage && <a href="/#pacchetti" onClick={() => setOpen(false)}>Pacchetti</a>}
       <Link href="/avatar/mia-nda" onClick={() => setOpen(false)}>Prova MIA</Link>
       <Link href="/client-login" onClick={() => setOpen(false)}>Area clienti</Link>
