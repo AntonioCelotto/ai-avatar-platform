@@ -261,3 +261,21 @@
     overflow:auto;
   }
 }
+
+.mia-business-draft {
+  margin:4px 12px;
+  color:#cee7f0;
+  font-size:14px;
+}
+
+.mia-business-draft summary {
+  width:fit-content;
+  cursor:pointer;
+}
+
+.mia-business-draft p {
+  max-height:130px;
+  margin:6px 0 2px;
+  overflow:auto;
+  white-space:pre-wrap;
+}

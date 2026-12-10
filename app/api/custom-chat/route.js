@@ -6,6 +6,7 @@ import { ETHRASOL_SLUG } from "../../lib/ethrasol-catalog.js";
 import { ethrasolResponse } from "../../lib/ethrasol-chat.js";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 import { miaCitations, miaInstructions, miaNeedsSearch } from "../../lib/mia-public-chat.js";
+import { MIA_QUOTE_FORMAT } from "../../lib/mia-quote.js";
 
 export const maxDuration = 60;
 
@@ -83,6 +84,7 @@ export async function POST(request) {
     }
   }
   const cupContext = slug === DEMO_SLUG ? JSON.stringify({ services: demoCupQuery({action:"services"}), availability: demoCupQuery({action:"availability"}), directions: demoCupQuery({action:"directions"}), tickets: demoCupQuery({action:"ticket"}) }) : "";
+  const wantsQuote = miaMode === "business" && payload.mode === "business";
   const miaWebSearch = miaMode === "casa" && miaNeedsSearch(latestQuestion, messages);
   const instructions = miaMode ? miaInstructions(miaMode, knowledge || String(avatar.notes || "").slice(0, 1200), miaWebSearch) : [
     `Sei ${String(avatar.spoken_avatar_name || avatar.avatar_name).slice(0, 50)}, assistente digitale di ${String(avatar.company_name).slice(0, 120)}.`,
@@ -95,14 +97,15 @@ export async function POST(request) {
     ...(cupContext ? [`CUP DIMOSTRATIVO (DATI TOTALMENTE FITTIZI, API INTERNA): ${cupContext}`, "Per domande su CUP, visite, dottori, ambulatori e ticket usa soltanto i dati demo sopra. Specifica chiaramente che si tratta di una dimostrazione. Puoi guidare le prenotazioni demo; la conferma e il pagamento simulato richiedono comandi espliciti e un codice. Non dichiarare mai operazioni eseguite senza la risposta del sistema. Puoi mostrare l’importo del ticket ma non richiedere carte, dati sanitari o codici fiscali. Per prevenzione offri informazioni generali, non diagnosi né indicazioni cliniche personalizzate."] : [])
   ].join("\n");
   try {
-    let data, presentation = null;
+    let data, presentation = null, quote = null;
     if (slug === ETHRASOL_SLUG) {
       ({data, presentation} = await ethrasolResponse({messages,instructions:scopeInstructions(verifiedPortalScope),context:{...payload.catalogContext,portalScope:verifiedPortalScope}}));
     } else {
       const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-5.2",
-        instructions,
+        instructions: wantsQuote ? instructions + "\nCompila reply con la risposta da pronunciare. Per una richiesta commerciale, compila quote con un breve riepilogo autonomo da mandare ad Antonio, usando settore, obiettivo, canale, integrazioni e tempi effettivamente citati. Se un dato manca, omettilo. Evita prezzi non verificati, impegni e recapiti privati. Usa null per saluti e domande generiche senza un progetto concreto." : instructions,
         input: messages,
+        ...(wantsQuote ? { text: { format: MIA_QUOTE_FORMAT } } : {}),
         ...(miaMode ? { store: false } : {}),
         ...(miaWebSearch ? { tools: [{ type: "web_search" }], max_tool_calls: 3 } : {})
       }) });
@@ -110,10 +113,22 @@ export async function POST(request) {
       data = await response.json();
     }
     const citations = miaMode === "casa" ? miaCitations(data) : [];
-    const outputText = String(data.output_text || data.output?.flatMap((item) => item.content || []).map((item) => item.text || "").join("") || "").replace(/\*\*|__|`/g, "").trim();
+    let outputText = String(data.output_text || data.output?.flatMap((item) => item.content || []).map((item) => item.text || "").join("") || "").trim();
+    if (wantsQuote) {
+      try {
+        const response = JSON.parse(outputText);
+        if (typeof response.reply === "string") {
+          outputText = response.reply;
+          quote = typeof response.quote === "string" ? response.quote.replace(/\*\*|__|`/g, "").trim().slice(0, 1250) : null;
+        }
+      } catch {
+        if (outputText.startsWith("{")) return Response.json({ error: "Risposta AI incompleta." }, { status: 502 });
+      }
+    }
+    const cleanText = outputText.replace(/\*\*|__|`/g, "").trim();
     const rawReply = citations.length
-      ? outputText.replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
-      : outputText;
+      ? cleanText.replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
+      : cleanText;
     const speechLimit = miaMode ? 680 : 380;
     let reply = rawReply;
     if (reply.length > speechLimit) {
@@ -124,7 +139,7 @@ export async function POST(request) {
     }
     if (!reply) return Response.json({ error: "Risposta AI vuota." }, { status: 502 });
     insertUsageEvent({ clientId: avatar.id, eventType: "chat", units: 1, metadata: { ip: requestIp(request), inputCharacters: messages.at(-1)?.content?.length || 0, outputCharacters: reply.length } }).catch(() => {});
-    return Response.json({ reply, ...(presentation ? {presentation} : {}), ...(citations.length ? { citations } : {}) }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ reply, ...(presentation ? {presentation} : {}), ...(citations.length ? { citations } : {}), ...(quote ? { quote } : {}) }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ error: "Connessione AI non disponibile." }, { status: 502 }); }
 }
 

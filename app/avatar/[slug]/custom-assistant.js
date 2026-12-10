@@ -6,6 +6,8 @@ import PharmacyDemoPanel from "./pharmacy-demo-panel";
 import { MIA_MODES, MIA_PUBLIC_SLUG, formatMiaTimer, parseMiaTimer } from "../../lib/mia-public.js";
 import "./mia-public.css";
 import { useMiaRecording } from "./use-mia-recording";
+import { miaBusinessMessage } from "../../lib/mia-quote.js";
+import { speechOnset } from "../../lib/audio-onset.js";
 
 const miaStop = /^(?:mia[ ,]+)?(?:stop|fermati|basta)(?:[ ,]+mia)?[.! ]*$/i;
 const miaWake = /^ciao[ ,]+mia(?:[.!?, ]+|$)/i;
@@ -58,8 +60,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const useRecording = isMia && recording.available && (!canUseSpeech || preferRecording);
 
   const lastAssistantMessage = [...messages].reverse().find((item) => item.role === "assistant")?.content || tenant.orderFallbackText;
+  const businessHasMessages = isMia && miaMode === "business" && messages.some(({ role }) => role === "user");
+  const businessDraft = businessHasMessages ? miaBusinessMessage(messages) : "";
   const whatsappMessage = isMia
-    ? "Ciao, vorrei informazioni su AvatarOne dopo aver parlato con Mia."
+    ? businessDraft || "Ciao, vorrei informazioni su AvatarOne dopo aver parlato con Mia."
     : `Ciao, vorrei ricevere informazioni da ${tenant.assistantName}. Ultima informazione: ${lastAssistantMessage}`;
   const whatsappUrl = tenant.whatsappPhone && (!isMia || miaMode === "business")
     ? `https://wa.me/${tenant.whatsappPhone}?text=${encodeURIComponent(whatsappMessage)}`
@@ -192,7 +196,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     speechVideoAbortRef.current = null;
   }
 
-  async function speakWithBrowser(text, sequence = ++speechSequenceRef.current) {
+  async function speakWithBrowser(text, sequence = ++speechSequenceRef.current, onAudioStart = () => {}) {
     if (!("speechSynthesis" in window)) {
       resetSpeechVideo();
       return;
@@ -209,8 +213,25 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       ? voices.find((item) => /elsa|isabella|female/i.test(item.name))
       : voices.find((item) => item.lang?.startsWith("it"));
     if (selected) utterance.voice = selected;
-    utterance.onstart = () => { setSpeaking(true); if (isMia) listenForStop(); };
+    const syncCasa = isMia && miaMode === "casa";
+    let startupTimeout;
+    utterance.onstart = () => {
+      clearTimeout(startupTimeout);
+      if (sequence !== speechSequenceRef.current || stoppedRef.current) return;
+      speakingRef.current = true;
+      setSpeaking(true);
+      onAudioStart();
+      if (isMia) listenForStop();
+    };
+    let resolvePlayback;
+    const finished = syncCasa ? new Promise((resolve) => { resolvePlayback = resolve; }) : null;
+    let done = false;
     const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(startupTimeout);
+      resolvePlayback?.();
+      if (finishPlaybackRef.current === finish) finishPlaybackRef.current = null;
       if ((speechVideoRef || isMia) && sequence !== speechSequenceRef.current) return;
       if (isMia) releaseStopRecognition();
       resetSpeechVideo();
@@ -221,9 +242,21 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     };
     utterance.onend = finish;
     utterance.onerror = finish;
-    speakingRef.current = true;
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    if (syncCasa) {
+      finishPlaybackRef.current = finish;
+      startupTimeout = setTimeout(() => {
+        if (sequence === speechSequenceRef.current) window.speechSynthesis.cancel();
+        finish();
+      }, 4500);
+    }
+    if (!syncCasa) {
+      speakingRef.current = true;
+      setSpeaking(true);
+    }
+    try {
+      window.speechSynthesis.speak(utterance);
+      if (finished) await finished;
+    } catch { finish(); }
   }
 
   // Prime and reuse the same audio element from an actual user interaction on iOS Safari.
@@ -245,8 +278,8 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     const clean = cleanSpeech(text).replace(/new\s+digital\s+app/gi, tenant.slug === "mia-nda" ? "enne di a" : "New Digital App");
     if (!clean) return;
     if (tenant.voice === "browser" || String(tenant.voice).startsWith("browser")) {
-      reveal();
-      await speakWithBrowser(clean, sequence);
+      if (!isMia || miaMode !== "casa") reveal();
+      await speakWithBrowser(clean, sequence, reveal);
       return;
     }
     try {
@@ -265,18 +298,29 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         })
       });
       if (!response.ok) throw new Error("speech");
-      const url = URL.createObjectURL(await response.blob());
+      const blob = await response.blob();
+      const onset = isMia && miaMode === "casa" ? await speechOnset(blob) : 0;
+      const url = URL.createObjectURL(blob);
       if (voiceRequestRef.current === voiceRequest) voiceRequestRef.current = null;
       if (sequence !== speechSequenceRef.current || stoppedRef.current) { URL.revokeObjectURL(url); return; }
       const audio = audioRef.current || new Audio();
       audio.src = url;
       audioRef.current = audio;
-      audio.onplaying = () => {
-        if (sequence !== speechSequenceRef.current) return;
+      let onsetFrame;
+      const beginSpeaking = () => {
+        if (sequence !== speechSequenceRef.current || stoppedRef.current || audio.paused) return;
+        if (audio.currentTime + 0.008 < onset) {
+          onsetFrame = requestAnimationFrame(beginSpeaking);
+          return;
+        }
         speakingRef.current = true;
         reveal();
         setSpeaking(true);
         listenForStop();
+      };
+      audio.onplaying = () => {
+        cancelAnimationFrame(onsetFrame);
+        beginSpeaking();
       };
       let finishPlayback;
       const playbackDone = new Promise((resolve) => { finishPlayback = resolve; });
@@ -299,6 +343,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
           resetSpeechVideo();
         }
       } finally {
+        cancelAnimationFrame(onsetFrame);
         if (finishPlaybackRef.current === finishPlayback) finishPlaybackRef.current = null;
         // Release the voice-stop session before Emma opens the next question's microphone.
         if ((isEmma || isMia) && sequence === speechSequenceRef.current) releaseStopRecognition();
@@ -313,8 +358,8 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     } catch {
       if (sequence !== speechSequenceRef.current || stoppedRef.current) return;
       setSpeaking(false);
-      reveal();
-      await speakWithBrowser(clean, sequence);
+      if (!isMia || miaMode !== "casa") reveal();
+      await speakWithBrowser(clean, sequence, reveal);
     }
   }
 
@@ -408,7 +453,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       if (stoppedRef.current || controller.signal.aborted) return;
       if (data.presentation && onPresentation) onPresentation(data.presentation);
       const reply = data.reply || "Non ho trovato una risposta.";
-      const message = { role: "assistant", content: reply, citations: data.citations };
+      const message = { role: "assistant", content: reply, citations: data.citations, quote: data.quote };
       if (isMia) {
         setMessages((current) => [...current, message]);
         setLoading(false);
@@ -596,6 +641,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
           {(isMia ? (awaitingFirstQuestion ? MIA_MODES[miaMode].suggestions : []) : tenant.suggestions || []).map((suggestion) => <button disabled={loading} key={suggestion} onClick={() => send(suggestion)} type="button">{suggestion}</button>)}
         </div>
       </div>
+      {businessDraft && !immersive && <details className="mia-business-draft">
+        <summary>Riepilogo da inviare</summary>
+        <p>{businessDraft}</p>
+      </details>}
       {isMia && miaMode === "business" && <a className="mia-business-quote" href="/#contatti">Richiedi preventivo</a>}
       <div className={`action-dock ${whatsappUrl ? "" : "action-dock--chat-only"}`}>
         <form className="composer" onSubmit={(event) => { event.preventDefault(); if (!isMia || recording.phase === "idle") send(input); }}>
@@ -612,7 +661,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
           <button aria-label="Invia messaggio" className="send-button" disabled={loading || (isMia && (preparingVoice || speaking || recording.phase !== "idle")) || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
         </form>
         {whatsappUrl ? (
-          <a aria-label="Apri WhatsApp" className="whatsapp-link" href={whatsappUrl} target="_blank" rel="noreferrer"><span className="whatsapp-icon" aria-hidden="true">W</span>WhatsApp</a>
+          <a aria-label={businessDraft ? "Apri WhatsApp con il riepilogo" : "Apri WhatsApp"} className="whatsapp-link" href={whatsappUrl} target="_blank" rel="noreferrer"><span className="whatsapp-icon" aria-hidden="true">W</span>WhatsApp</a>
         ) : null}
         <button type="button" onClick={shareAvatar} aria-label={"Condividi " + tenant.assistantName} title="Condividi avatar" className="avatar-share-button" style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", border: "1px solid #ffffff70", background: "#102638dd", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.3M8.7 13.3l6.6 4.3"/></svg></button>
         {shareNotice ? <span role="status" style={{ fontSize: 11, color: "white", maxWidth: 160 }}>{shareNotice}</span> : null}
