@@ -18,6 +18,8 @@
   flex:none;
 }
 
+.mia-mode-switch--mobile { display:none; }
+
 .mia-mode-switch button,
 .mia-timer button {
   min-height:40px;
@@ -96,21 +98,111 @@
 .mia-nda-shell.avatar-immersive .mia-business-quote { display:none; }
 
 @media (min-width:861px) {
-  .mia-nda-shell:not(.avatar-immersive) {
-    display:grid !important;
-    width:min(1220px,100%) !important;
-    height:100dvh !important;
-    max-height:100dvh !important;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
-    grid-template-rows:minmax(0,1fr) !important;
+  html:has(.mia-nda-shell:not(.avatar-immersive)),
+  body:has(.mia-nda-shell:not(.avatar-immersive)) {
+    height:auto;
+    overflow:auto;
   }
-  .mia-nda-shell:not(.avatar-immersive) .assistant-workspace { height:100%; min-width:0; }
-  .mia-nda-shell:not(.avatar-immersive) .assistant-panel { height:100%; min-height:0; }
-  .mia-nda-shell:not(.avatar-immersive) .avatar-stage { height:100% !important; min-height:0 !important; }
-  .mia-nda-shell:not(.avatar-immersive) .avatar-frame { height:100% !important; max-height:100%; }
+
+  .mia-nda-shell:not(.avatar-immersive) {
+    display:flex !important;
+    flex-direction:column;
+    width:min(660px, calc(100% - 48px)) !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:16px auto !important;
+    padding:0 !important;
+    border:1px solid #6fbec555;
+    border-radius:28px;
+    background:#07141e;
+    overflow:hidden !important;
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .avatar-stage {
+    display:flex !important;
+    flex:0 0 auto;
+    width:100%;
+    height:clamp(280px, 49dvh, 500px) !important;
+    min-height:0 !important;
+    max-height:none !important;
+    padding:10px;
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .avatar-frame {
+    position:relative !important;
+    display:block !important;
+    flex:1 1 auto;
+    width:100% !important;
+    height:100% !important;
+    max-height:none !important;
+    min-height:0 !important;
+    overflow:hidden !important;
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .avatar-frame video,
+  .mia-nda-shell:not(.avatar-immersive) .avatar-frame img {
+    width:100% !important;
+    height:100% !important;
+    object-fit:contain !important;
+    object-position:center !important;
+    background:#081820 !important;
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .assistant-workspace {
+    flex:none;
+    width:100%;
+    height:auto !important;
+    min-width:0;
+    padding:0 10px 10px;
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .assistant-panel {
+    height:auto !important;
+    min-height:0;
+    border:0;
+    box-shadow:none;
+    background:transparent;
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .assistant-panel .messages {
+    max-height:clamp(125px, 24dvh, 245px);
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .message-list {
+    min-height:0 !important;
+    justify-content:flex-start !important;
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .action-dock {
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:8px;
+  }
+
+  .mia-nda-shell:not(.avatar-immersive) .composer {
+    flex:1 1 auto;
+    min-width:0;
+  }
 }
 
 @media (max-width:860px) {
+  .mia-mode-switch--desktop { display:none; }
+  .mia-mode-switch--mobile {
+    display:flex;
+    justify-content:flex-end;
+    padding:5px 12px 0;
+  }
+
+  .mia-nda-shell.avatar-immersive .mia-mode-switch--mobile {
+    position:relative;
+    top:auto;
+    left:auto;
+    align-self:flex-end;
+    padding:8px 0 0;
+  }
+
   .custom-avatar-shell.mia-nda-shell:not(.avatar-immersive) {
     height:auto !important;
     max-height:none !important;

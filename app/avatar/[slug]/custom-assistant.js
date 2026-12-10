@@ -504,13 +504,18 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const timerTime = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
   const awaitingFirstQuestion = messages.length === 1;
 
+  function renderMiaModeSwitch(layout) {
+    if (!isMia) return null;
+    return <div className={`mia-mode-switch mia-mode-switch--${layout}`} role="group" aria-label="Modalità di Mia">
+      {Object.entries(MIA_MODES).map(([id, mode]) => (
+        <button key={id} type="button" aria-pressed={miaMode === id} disabled={loading || speaking || recording.phase !== "idle"} onClick={() => switchMiaMode(id)}>{mode.label}</button>
+      ))}
+    </div>;
+  }
+
   return (
     <div className="assistant-panel">
-      {isMia && <div className="mia-mode-switch" role="group" aria-label="Modalità di Mia">
-        {Object.entries(MIA_MODES).map(([id, mode]) => (
-          <button key={id} type="button" aria-pressed={miaMode === id} disabled={loading || speaking || recording.phase !== "idle"} onClick={() => switchMiaMode(id)}>{mode.label}</button>
-        ))}
-      </div>}
+      {renderMiaModeSwitch("desktop")}
       <header className="assistant-header">
         <div className="assistant-title">
           <strong>Parla o scrivi a {tenant.assistantName}</strong>
@@ -553,6 +558,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         <button type="button" onClick={shareAvatar} aria-label={"Condividi " + tenant.assistantName} title="Condividi avatar" className="avatar-share-button" style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", border: "1px solid #ffffff70", background: "#102638dd", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.3M8.7 13.3l6.6 4.3"/></svg></button>
         {shareNotice ? <span role="status" style={{ fontSize: 11, color: "white", maxWidth: 160 }}>{shareNotice}</span> : null}
       </div>
+      {renderMiaModeSwitch("mobile")}
       <div className="order-bar"><span>{whatsappUrl ? "Puoi anche inviare le informazioni su WhatsApp." : "Tocca il microfono per parlare oppure scrivi un messaggio."}</span></div>
     </div>
   );
