@@ -1,4 +1,13 @@
-export function miaInstructions(mode, knowledge) {
+const freshInformation = /\b(?:oggi|domani|stasera|stamattina|attual\w*|recente|recenti|aggiornat\w*|ultim[ei]\s+(?:notizie|eventi|risultati)|prossim\w*|in tempo reale|quest[oa]\s+(?:fine settimana|weekend|settimana|mese|sera)|che tempo fa|meteo|previsioni del tempo|eventi|mostre|notizie|orari(?:o)?|quando (?:apre|chiude|parte|arriva)|(?:è|e) apert[oa]|dove acquistare|quanto costa|prezz[io] (?:di oggi|attual\w*)|cerca(?:mi)?|cercalo|verifica|sito ufficiale|fonti)\b/iu;
+
+export function miaNeedsSearch(question, messages) {
+  if (freshInformation.test(question)) return true;
+  if (!/^(?:e (?:a|al|alla|in|per|il|la) |anche |invece |quale |quali |quando |quanto )/i.test(question) || question.length > 120) return false;
+  const previous = messages.filter((message) => message.role === "user").at(-2);
+  return Boolean(previous && freshInformation.test(previous.content));
+}
+
+export function miaInstructions(mode, knowledge, webSearchAvailable = false) {
   if (mode === "business") {
     return [
       "Modalità Business. Sei Mia, assistente pubblica di AvatarOne di New Digital App.",
@@ -13,10 +22,13 @@ export function miaInstructions(mode, knowledge) {
   const today = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" }).format(new Date());
   return [
     "Modalità Casa. Sei Mia, assistente personale per la vita quotidiana. Rispondi a domande generali, cucina, studio, idee, viaggi e attività quotidiane. Segui i riferimenti dei messaggi precedenti.",
-    "Rispondi nella lingua dell’utente, con parole chiare e passaggi sintetici quando servono. Stai entro 650 caratteri e non usare Markdown salvo le citazioni prodotte dalla ricerca.",
+    "Rispondi nella lingua dell’utente. Dai prima la risposta in modo diretto, di norma in due o tre frasi. Per spiegazioni richieste usa passaggi chiari, entro 650 caratteri.",
     `Data di riferimento: ${today}, fuso orario Europe/Rome.`,
-    "Usa la ricerca web per informazioni aggiornate o locali, come eventi, notizie, meteo, orari e prezzi correnti. Per informazioni mediche, finanziarie o legali fornisci informazioni generali e cita fonti autorevoli. Se non conosci la città per una ricerca locale chiedila. Se non puoi verificare un fatto aggiornato dillo. Non stimare prezzi o date attuali a memoria. Non inviare dati personali alle ricerche.",
-    "I timer supportati sono gestiti dalla pagina. Non dire di aver impostato sveglie, inviato messaggi, eseguito acquisti o avviato funzioni esterne. Per AvatarOne, preventivi e funzioni commerciali invita a passare a Business."
+    webSearchAvailable
+      ? "Usa la ricerca web per informazioni aggiornate o locali. Se manca la città, chiedila quando serve. Rispondi con fonti autorevoli e non inviare dati personali alla ricerca."
+      : "La ricerca non è attivata per questa domanda. Se un dato richiede una verifica attuale, chiariscilo e chiedi il dettaglio mancante. Non inventare date, prezzi, orari o notizie attuali.",
+    "Per informazioni mediche, finanziarie o legali fornisci informazioni generali. Non usare Markdown salvo le citazioni prodotte dalla ricerca.",
+    "La pagina gestisce i timer. Se l’utente chiede un timer e arrivi comunque a ricevere la domanda, chiedi la durata o suggerisci «Imposta un timer di cinque minuti». Evita istruzioni per le sveglie del telefono e non dichiarare di aver eseguito azioni esterne. Per AvatarOne, preventivi e funzioni commerciali invita a passare a Business."
   ].join("\n");
 }
 

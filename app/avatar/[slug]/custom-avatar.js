@@ -67,6 +67,7 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
     );
   }
 
+  const isMiaN20 = avatar.slug === MIA_PUBLIC_SLUG;
   const experienceMedia = experienceMode ? (initialAvatar?.features?.experienceMedia || {}) : {};
   const tenant = {
     slug: avatar.slug,
@@ -75,9 +76,9 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
     spokenAssistantName: avatar.name,
     welcomeMessage: avatar.welcomeMessage,
     inputPlaceholder: `Scrivi a ${avatar.name}`,
-    avatarVideo: experienceMedia.talking || avatar.videoDataUrl || avatar.videoUrl || "",
-    avatarIdleVideo: experienceMedia.idle || avatar.idleVideoUrl || "",
-    avatarPoster: experienceMedia.poster || avatar.imageDataUrl || avatar.imageUrl || "",
+    avatarVideo: isMiaN20 ? "/mia-avatar-video.mp4" : experienceMedia.talking || avatar.videoDataUrl || avatar.videoUrl || "",
+    avatarIdleVideo: isMiaN20 ? "" : experienceMedia.idle || avatar.idleVideoUrl || "",
+    avatarPoster: isMiaN20 ? "/mia-n20-poster.webp" : experienceMedia.poster || avatar.imageDataUrl || avatar.imageUrl || "",
     brandMark: avatar.name.toUpperCase().slice(0, 12),
     whatsappPhone: avatar.whatsappPhone || "",
     orderFallbackText: `Ciao, vorrei informazioni da ${avatar.name}.`,
@@ -208,7 +209,7 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
         <AvatarInstall name={tenant.assistantName} />
         <div className="avatar-frame" aria-label={`Avatar ${tenant.spokenAssistantName}`}>
           {Boolean(tenant.avatarVideo || tenant.avatarIdleVideo)
-            ? <AvatarVideo label={`Avatar video ${tenant.spokenAssistantName}`} poster={tenant.avatarPoster} src={tenant.avatarVideo || tenant.avatarIdleVideo} idleSrc={tenant.avatarIdleVideo} speechVideoRef={synchronizedSpeechVideo} />
+            ? <AvatarVideo label={`Avatar video ${tenant.spokenAssistantName}`} poster={tenant.avatarPoster} src={tenant.avatarVideo || tenant.avatarIdleVideo} idleSrc={tenant.avatarIdleVideo} speechVideoRef={synchronizedSpeechVideo} playOnlyWhenSpeaking={isMiaN20} />
             : tenant.avatarPoster
               ? <img className="custom-avatar-image" alt={`Avatar ${tenant.spokenAssistantName}`} src={tenant.avatarPoster} />
               : <div className="custom-avatar-placeholder" aria-label="Immagine avatar non disponibile">{tenant.spokenAssistantName.slice(0, 1)}</div>}

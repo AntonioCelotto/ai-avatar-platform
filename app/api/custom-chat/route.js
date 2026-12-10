@@ -5,7 +5,7 @@ import { demoCupQuery, DEMO_SLUG } from "../../lib/cup-demo";
 import { ETHRASOL_SLUG } from "../../lib/ethrasol-catalog.js";
 import { ethrasolResponse } from "../../lib/ethrasol-chat.js";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
-import { miaCitations, miaInstructions } from "../../lib/mia-public-chat.js";
+import { miaCitations, miaInstructions, miaNeedsSearch } from "../../lib/mia-public-chat.js";
 
 export const maxDuration = 60;
 
@@ -83,7 +83,8 @@ export async function POST(request) {
     }
   }
   const cupContext = slug === DEMO_SLUG ? JSON.stringify({ services: demoCupQuery({action:"services"}), availability: demoCupQuery({action:"availability"}), directions: demoCupQuery({action:"directions"}), tickets: demoCupQuery({action:"ticket"}) }) : "";
-  const instructions = miaMode ? miaInstructions(miaMode, knowledge || String(avatar.notes || "").slice(0, 1200)) : [
+  const miaWebSearch = miaMode === "casa" && miaNeedsSearch(latestQuestion, messages);
+  const instructions = miaMode ? miaInstructions(miaMode, knowledge || String(avatar.notes || "").slice(0, 1200), miaWebSearch) : [
     `Sei ${String(avatar.spoken_avatar_name || avatar.avatar_name).slice(0, 50)}, assistente digitale di ${String(avatar.company_name).slice(0, 120)}.`,
     `Ruolo: ${String(avatar.personality?.role || "assistente digitale").slice(0, 500)}.`,
     `Tono: ${String(avatar.personality?.tone || "naturale e professionale").slice(0, 500)}.`,
@@ -103,7 +104,7 @@ export async function POST(request) {
         instructions,
         input: messages,
         ...(miaMode ? { store: false } : {}),
-        ...(miaMode === "casa" ? { tools: [{ type: "web_search" }], max_tool_calls: 3 } : {})
+        ...(miaWebSearch ? { tools: [{ type: "web_search" }], max_tool_calls: 3 } : {})
       }) });
       if (!response.ok) return Response.json({ error: "Risposta AI non disponibile." }, { status: 502 });
       data = await response.json();

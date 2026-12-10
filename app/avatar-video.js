@@ -108,7 +108,7 @@ function SmoothVideoLoop({ src, poster, label, active = true, style = {} }) {
   </div>;
 }
 
-export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", src = "/mia-avatar-video.mp4", speechVideoRef }) {
+export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", src = "/mia-avatar-video.mp4", speechVideoRef, playOnlyWhenSpeaking = false }) {
   const [speaking, setSpeaking] = useState(false);
   const [prepared, setPrepared] = useState(false);
   const talkingRef = useRef(null);
@@ -158,7 +158,18 @@ export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", 
   }, [speechVideoRef, src]);
 
   useEffect(() => {
-    const sync = () => setSpeaking(document.documentElement.dataset.miaAvatarState === "speaking");
+    const sync = () => {
+      const active = document.documentElement.dataset.miaAvatarState === "speaking";
+      if (playOnlyWhenSpeaking && talkingRef.current) {
+        const video = talkingRef.current;
+        if (active && video.paused) video.play().catch(() => {});
+        if (!active && !video.paused) {
+          video.pause();
+          video.currentTime = 0;
+        }
+      }
+      setSpeaking(active);
+    };
     sync();
     window.addEventListener("mia-avatar-state-change", sync);
     const observer = new MutationObserver(sync);
@@ -167,7 +178,7 @@ export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", 
       observer.disconnect();
       window.removeEventListener("mia-avatar-state-change", sync);
     };
-  }, []);
+  }, [playOnlyWhenSpeaking, src]);
 
   const showTalking = speaking || prepared;
   const transition = speechVideoRef && showTalking ? "none" : "opacity 250ms ease";
@@ -175,6 +186,6 @@ export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", 
     {idleSrc
       ? <video src={idleSrc} poster={poster} aria-label={`${label} in attesa`} autoPlay loop muted playsInline preload="auto" style={{ ...mediaStyle, position: "absolute", inset: 0, opacity: showTalking ? 0 : 1, transition, pointerEvents: "none" }} />
       : poster ? <img src={poster} alt={`${label} in attesa`} style={{ ...mediaStyle, position: "absolute", inset: 0, opacity: showTalking ? 0 : 1, transition, pointerEvents: "none" }} /> : null}
-    <video ref={talkingRef} src={src} poster={poster} aria-label={label} autoPlay loop muted playsInline preload="auto" style={{ ...mediaStyle, position: "absolute", inset: 0, opacity: showTalking ? 1 : 0, transition, pointerEvents: "none" }} />
+    <video ref={talkingRef} src={src} poster={poster} aria-label={label} autoPlay={!playOnlyWhenSpeaking} loop muted playsInline preload="auto" style={{ ...mediaStyle, position: "absolute", inset: 0, opacity: showTalking ? 1 : 0, transition, pointerEvents: "none" }} />
   </div>;
 }

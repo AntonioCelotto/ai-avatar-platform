@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import CupDemoPanel from "./cup-demo-panel";
 import PharmacyDemoPanel from "./pharmacy-demo-panel";
-import { MIA_MODES, MIA_PUBLIC_SLUG, parseMiaTimer } from "../../lib/mia-public.js";
+import { MIA_MODES, MIA_PUBLIC_SLUG, formatMiaTimer, parseMiaTimer } from "../../lib/mia-public.js";
 import "./mia-public.css";
 import { useMiaRecording } from "./use-mia-recording";
 
@@ -19,10 +19,14 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const [miaMode, setMiaMode] = useState("casa");
   const [messages, setMessages] = useState(() => isMia ? [miaGreeting("casa")] : [{ role: "assistant", content: tenant.welcomeMessage }]);
   const [timerDeadline, setTimerDeadline] = useState(null);
+  const [awaitingTimerDuration, setAwaitingTimerDuration] = useState(false);
+  const [preparingVoice, setPreparingVoice] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const modeHistoryRef = useRef({});
   const messageListRef = useRef(null);
   const chatRequestRef = useRef(null);
+  const voiceRequestRef = useRef(null);
+  const announceTimerRef = useRef(() => {});
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
@@ -73,11 +77,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       setSecondsLeft(remaining);
       if (remaining === 0) {
         clearInterval(interval);
-        if (!speakingRef.current && !continuousRef.current && "speechSynthesis" in window) {
-          const announcement = new SpeechSynthesisUtterance("Il timer è scaduto.");
-          announcement.lang = "it-IT";
-          window.speechSynthesis.speak(announcement);
-        }
+        announceTimerRef.current();
       }
     }
     interval = setInterval(tick, 250);
@@ -87,6 +87,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
 
   function switchMiaMode(mode) {
     if (mode === miaMode || busyRef.current || loadingRef.current) return;
+    setAwaitingTimerDuration(false);
     modeHistoryRef.current[miaMode] = messages;
     setMiaMode(mode);
     setMessages(modeHistoryRef.current[mode] || [miaGreeting(mode)]);
@@ -98,6 +99,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     return () => {
       continuousRef.current = false;
       chatRequestRef.current?.abort();
+      voiceRequestRef.current?.abort();
       speechSequenceRef.current += 1;
       speechVideoAbortRef.current?.abort();
       clearTimeout(restartTimerRef.current);
@@ -137,7 +139,9 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     if (isMia) {
       chatRequestRef.current?.abort();
       chatRequestRef.current = null;
+      voiceRequestRef.current?.abort();
       loadingRef.current = false;
+      setPreparingVoice(false);
     }
     speechSequenceRef.current += 1;
     speechVideoAbortRef.current?.abort();
@@ -247,8 +251,11 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     }
     try {
       audioRef.current?.pause();
+      const voiceRequest = isMia ? new AbortController() : null;
+      if (voiceRequest) voiceRequestRef.current = voiceRequest;
       const response = await fetch("/api/speech", {
         method: "POST",
+        signal: voiceRequest?.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: clean,
@@ -259,6 +266,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       });
       if (!response.ok) throw new Error("speech");
       const url = URL.createObjectURL(await response.blob());
+      if (voiceRequestRef.current === voiceRequest) voiceRequestRef.current = null;
       if (sequence !== speechSequenceRef.current || stoppedRef.current) { URL.revokeObjectURL(url); return; }
       const audio = audioRef.current || new Audio();
       audio.src = url;
@@ -310,6 +318,38 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     }
   }
 
+  function pauseMicForResponse() {
+    // Invalidate callbacks from the recognition instance stopped for playback.
+    micSessionRef.current += 1;
+    const activeRecognition = recognitionRef.current;
+    recognitionRef.current = null;
+    clearTimeout(restartTimerRef.current);
+    try { activeRecognition?.abort(); } catch {}
+    setListening(false);
+  }
+
+  async function sayMiaCasa(text) {
+    stoppedRef.current = false;
+    busyRef.current = true;
+    pauseMicForResponse();
+    setPreparingVoice(true);
+    try {
+      await speak(text, () => setPreparingVoice(false));
+    } finally {
+      setPreparingVoice(false);
+      if (!chatRequestRef.current && !speakingRef.current) {
+        busyRef.current = false;
+        restartListeningRef.current();
+      }
+    }
+  }
+
+  announceTimerRef.current = () => {
+    if (!busyRef.current && !speakingRef.current && recording.phase === "idle") {
+      void sayMiaCasa("Il timer è scaduto.");
+    }
+  };
+
   async function send(content) {
     const original = String(content || "").trim();
     if (isMia ? miaStop.test(original) : /^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(original)) { stopSpeech(); setInput(""); return; }
@@ -319,19 +359,30 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     if (requestedMode) { switchMiaMode(requestedMode); setInput(""); return; }
     unlockAudio();
     const next = [...messages, { role: "user", content: clean }];
-    const timer = isMia && miaMode === "casa" ? parseMiaTimer(clean) : null;
+    const timer = isMia && miaMode === "casa" ? parseMiaTimer(clean, awaitingTimerDuration) : null;
     if (timer) {
-      let reply = "Dimmi la durata, ad esempio: imposta un timer di 5 minuti. Puoi usare ore, minuti e secondi fino a 24 ore.";
+      let reply = "Quanto deve durare il timer?";
       if (timer.action === "start") {
+        setAwaitingTimerDuration(false);
         setSecondsLeft(timer.seconds);
         setTimerDeadline(Date.now() + timer.seconds * 1000);
-        reply = "Timer avviato. Puoi seguire il conto alla rovescia qui nella pagina.";
+        reply = "Timer avviato.";
       } else if (timer.action === "cancel") {
+        setAwaitingTimerDuration(false);
         setTimerDeadline(null);
-        reply = timerDeadline ? "Timer annullato." : "Non c’è un timer da annullare.";
+        reply = timerDeadline || awaitingTimerDuration ? "Timer annullato." : "Non c’è un timer da annullare.";
+      } else if (timer.action === "status") {
+        const remaining = timerDeadline ? Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000)) : 0;
+        reply = !timerDeadline ? "Non c’è un timer attivo."
+          : !remaining ? "Il timer è scaduto."
+          : `Mancano ${Math.floor(remaining / 60)} minuti e ${remaining % 60} secondi.`;
+      } else {
+        setAwaitingTimerDuration(true);
+        if (timer.action === "invalid") reply = "Dimmi una durata fino a 24 ore, ad esempio cinque minuti.";
       }
       setMessages([...next, { role: "assistant", content: reply }]);
       setInput("");
+      await sayMiaCasa(reply);
       return;
     }
     const controller = new AbortController();
@@ -341,13 +392,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     stoppedRef.current = false;
     busyRef.current = true;
     loadingRef.current = true;
-    // Invalidate callbacks from the recognition instance deliberately stopped for playback.
-    micSessionRef.current += 1;
-    const activeRecognition = recognitionRef.current;
-    recognitionRef.current = null;
-    clearTimeout(restartTimerRef.current);
-    try { activeRecognition?.abort(); } catch {}
-    setListening(false);
+    pauseMicForResponse();
     setLoading(true);
     try {
       const response = await fetch("/api/custom-chat", {
@@ -367,7 +412,8 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       if (isMia) {
         setMessages((current) => [...current, message]);
         setLoading(false);
-        await speak(reply);
+        if (miaMode === "casa") await sayMiaCasa(reply);
+        else await speak(reply);
       } else {
         await speak(reply, () => setMessages((current) => [...current, message]));
         setLoading(false);
@@ -490,7 +536,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     startRecognition();
   }
 
-  const canStop = speaking || (isMia && loading);
+  const canStop = speaking || (isMia && (loading || preparingVoice));
   const microphoneLabel = canStop ? `Ferma ${tenant.assistantName}`
     : useRecording ? recording.phase === "recording" ? "Invia registrazione" : "Registra una domanda"
     : micEnabled ? "Disattiva ascolto continuo" : `Attiva ascolto continuo con ${tenant.assistantName}`;
@@ -505,14 +551,14 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     toggleListening();
   }
 
-  const timerTime = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
+  const timerTime = formatMiaTimer(secondsLeft);
   const awaitingFirstQuestion = messages.length === 1;
 
   function renderMiaModeSwitch(layout) {
     if (!isMia) return null;
     return <div className={`mia-mode-switch mia-mode-switch--${layout}`} role="group" aria-label="Modalità di Mia">
       {Object.entries(MIA_MODES).map(([id, mode]) => (
-        <button key={id} type="button" aria-pressed={miaMode === id} disabled={loading || speaking || recording.phase !== "idle"} onClick={() => switchMiaMode(id)}>{mode.label}</button>
+        <button key={id} type="button" aria-pressed={miaMode === id} disabled={loading || preparingVoice || speaking || recording.phase !== "idle"} onClick={() => switchMiaMode(id)}>{mode.label}</button>
       ))}
     </div>;
   }
@@ -525,9 +571,13 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
           <strong>Parla o scrivi a {tenant.assistantName}</strong>
           <span>Scegli come iniziare</span>
         </div>
-        <div className="assistant-status">{micError ? `Microfono: ${micError}` : recording.phase === "transcribing" ? "Trascrivo…" : recording.phase === "recording" ? "Registro…" : speaking ? "Sta parlando" : loading ? "Sta pensando" : listening ? "Ti ascolta" : micEnabled ? "Ascolto continuo attivo" : "Pronta"}</div>
+        <div className="assistant-status">{micError ? `Microfono: ${micError}` : recording.phase === "transcribing" ? "Trascrivo…" : recording.phase === "recording" ? "Registro…" : speaking ? "Sta parlando" : preparingVoice ? "Prepara la voce" : loading ? "Sta pensando" : listening ? "Ti ascolta" : micEnabled ? "Ascolto continuo attivo" : "Pronta"}</div>
       </header>
-      {isMia && timerDeadline && <div className="mia-timer">
+      {isMia && awaitingTimerDuration && <div className="mia-timer">
+        <strong role="status">Quanto deve durare il timer?</strong>
+        <button type="button" onClick={() => setAwaitingTimerDuration(false)}>Annulla</button>
+      </div>}
+      {isMia && timerDeadline && !awaitingTimerDuration && <div className="mia-timer">
         {secondsLeft > 0 ? <span role="timer" aria-label="Tempo rimanente">Timer {timerTime}</span> : <strong role="status">Tempo scaduto</strong>}
         <button type="button" onClick={() => setTimerDeadline(null)}>{secondsLeft ? "Annulla" : "Chiudi"}</button>
       </div>}
@@ -559,7 +609,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
             <span className="voice-label">{canStop || micEnabled ? "Stop" : recording.phase === "recording" ? "Invia" : "Parla"}</span>
           </button>
           <input aria-label="Messaggio" onChange={(event) => setInput(event.target.value)} placeholder={tenant.inputPlaceholder} value={input} />
-          <button aria-label="Invia messaggio" className="send-button" disabled={loading || (isMia && (speaking || recording.phase !== "idle")) || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
+          <button aria-label="Invia messaggio" className="send-button" disabled={loading || (isMia && (preparingVoice || speaking || recording.phase !== "idle")) || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
         </form>
         {whatsappUrl ? (
           <a aria-label="Apri WhatsApp" className="whatsapp-link" href={whatsappUrl} target="_blank" rel="noreferrer"><span className="whatsapp-icon" aria-hidden="true">W</span>WhatsApp</a>
