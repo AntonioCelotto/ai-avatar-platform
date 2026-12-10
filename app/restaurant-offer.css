@@ -13,15 +13,16 @@
   min-width:0;
   padding:clamp(16px,2.4vw,32px);
 }
-.a1-restaurant-portrait{
+.a1-restaurant-totem{
   display:block;
   width:auto;
   height:auto;
   max-width:100%;
-  max-height:460px;
+  max-height:510px;
   object-fit:contain;
-  mask-image:linear-gradient(to right,transparent,#000 9%,#000 94%,transparent);
+  border-radius:14px;
+  box-shadow:0 12px 30px #0004;
 }
 .a1-restaurant-package{display:grid;align-content:start;margin-top:18px}
 .a1-restaurant-package .a1-restaurant-cta{justify-self:start}
-@media(max-width:680px){.a1-restaurant-offer{grid-template-columns:1fr}.a1-restaurant-visual{padding:0 20px 24px}.a1-restaurant-portrait{max-height:365px}}
+@media(max-width:680px){.a1-restaurant-offer{grid-template-columns:1fr}.a1-restaurant-visual{padding:0 20px 24px}.a1-restaurant-totem{max-height:390px}}

@@ -1,5 +1,5 @@
 "use client";
-import { RESTAURANT_DEMO, RESTAURANT_LABEL, restaurantDefaults } from "./lib/restaurant-profile.js";
+import { RESTAURANT_DEMO, RESTAURANT_LABEL } from "./lib/restaurant-profile.js";
 import "./restaurant-offer.css";
 
 function QuoteLink() {
@@ -17,7 +17,7 @@ export function RestaurantPromotion() {
         <div className="a1-restaurant-links"><QuoteLink /><a href={RESTAURANT_DEMO} target="_blank" rel="noreferrer">Prova la demo Green Bar</a></div>
       </div>
       <div className="a1-restaurant-visual">
-        <img className="a1-restaurant-portrait" src={restaurantDefaults.poster} alt="Mia, l’assistente di AvatarOne Restaurant" loading="lazy" />
+        <img className="a1-restaurant-totem" src="/experience-hardware/totem-ristorazione.webp" alt="Totem AvatarOne Restaurant con Sofia, il menu digitale e il riepilogo dell’ordine" width={653} height={980} loading="lazy" />
       </div>
     </article>
   </section>;

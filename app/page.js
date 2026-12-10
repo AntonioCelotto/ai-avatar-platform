@@ -31,7 +31,7 @@ const plans = [
 const experienceHardware = [
   { image: "/experience-hardware/box-farmacia.webp", width: 340, height: 442, title: "Box da banco", caption: "Emma per l’accoglienza in farmacia." },
   { image: "/experience-hardware/totem-officina.webp", width: 680, height: 850, title: "Totem su piantana", caption: "Enzo per l’assistenza in officina." },
-  { image: "/experience-hardware/totem-ristorazione.webp", width: 653, height: 980, title: "Chiosco per la ristorazione", caption: "Menu digitale e ordine sullo schermo." }
+  { image: "/experience-hardware/totem-shop.webp", width: 720, height: 900, title: "Totem per negozi e showroom", caption: "Mia presenta prodotti e servizi e aiuta il cliente a scegliere." }
 ];
 
 export const metadata = {
