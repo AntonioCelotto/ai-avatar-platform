@@ -279,28 +279,3 @@
   overflow:auto;
   white-space:pre-wrap;
 }
-
-.clio-repeat-audio {
-  display:grid;
-  place-items:center;
-  flex:0 0 44px;
-  width:44px;
-  height:44px;
-  padding:0;
-  border:1px solid #ffffff70;
-  border-radius:50%;
-  background:#102638;
-  color:#fff;
-  cursor:pointer;
-}
-
-.avatar-immersive .clio-ios-panel .composer .icon-button {
-  flex-direction:column;
-  gap:2px;
-}
-
-.avatar-immersive .clio-ios-panel .composer .voice-label {
-  display:block !important;
-  font:700 9px/1 system-ui,sans-serif;
-  color:#fff;
-}
