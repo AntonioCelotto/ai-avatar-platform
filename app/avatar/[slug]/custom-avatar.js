@@ -8,6 +8,11 @@ import AvatarInstall from "./install-avatar";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 
 const STORAGE_KEY = "avatarone:custom-avatars";
+const MIA_N20_MEDIA = {
+  poster: "https://avatarone-experience.vercel.app/mia-n20/mia.jpg",
+  idle: "https://avatarone-experience.vercel.app/mia-n20/mia-riposo.mp4",
+  talking: "https://avatarone-experience.vercel.app/mia-n20/mia-parla.mp4"
+};
 
 export default function CustomAvatar({ slug, initialAvatar, initialImmersive = false, experienceMode = false, onPresentation, catalogContext, ethrasolToken }) {
   const [immersive, setImmersive] = useState(initialImmersive);
@@ -76,9 +81,9 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
     spokenAssistantName: avatar.name,
     welcomeMessage: avatar.welcomeMessage,
     inputPlaceholder: `Scrivi a ${avatar.name}`,
-    avatarVideo: isMiaN20 ? "/mia-avatar-video.mp4" : experienceMedia.talking || avatar.videoDataUrl || avatar.videoUrl || "",
-    avatarIdleVideo: isMiaN20 ? "" : experienceMedia.idle || avatar.idleVideoUrl || "",
-    avatarPoster: isMiaN20 ? "/mia-n20-poster.webp" : experienceMedia.poster || avatar.imageDataUrl || avatar.imageUrl || "",
+    avatarVideo: isMiaN20 ? MIA_N20_MEDIA.talking : experienceMedia.talking || avatar.videoDataUrl || avatar.videoUrl || "",
+    avatarIdleVideo: isMiaN20 ? MIA_N20_MEDIA.idle : experienceMedia.idle || avatar.idleVideoUrl || "",
+    avatarPoster: isMiaN20 ? MIA_N20_MEDIA.poster : experienceMedia.poster || avatar.imageDataUrl || avatar.imageUrl || "",
     brandMark: avatar.name.toUpperCase().slice(0, 12),
     whatsappPhone: avatar.whatsappPhone || "",
     orderFallbackText: `Ciao, vorrei informazioni da ${avatar.name}.`,
