@@ -18,6 +18,7 @@ function miaGreeting(mode) {
 
 export default function CustomAssistant({ tenant, immersive = false, onPresentation, catalogContext, ethrasolToken, speechVideoRef }) {
   const isMia = tenant.slug === MIA_PUBLIC_SLUG;
+  const isClio = tenant.slug === "clio-new-digital-app";
   const [miaMode, setMiaMode] = useState("casa");
   const [messages, setMessages] = useState(() => isMia ? [miaGreeting("casa")] : [{ role: "assistant", content: tenant.welcomeMessage }]);
   const [timerDeadline, setTimerDeadline] = useState(null);
@@ -36,6 +37,9 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const [micError, setMicError] = useState("");
   const [speaking, setSpeaking] = useState(false);
   const [canUseSpeech, setCanUseSpeech] = useState(false);
+  const [isAppleMobile, setIsAppleMobile] = useState(false);
+  const [replayAvailable, setReplayAvailable] = useState(false);
+  const replayRef = useRef(null);
   const [preferRecording, setPreferRecording] = useState(false);
   const [shareNotice, setShareNotice] = useState("");
   const recognitionRef = useRef(null);
@@ -56,8 +60,9 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   const stopRecognitionRef = useRef(null);
   const stoppedRef = useRef(false);
   const isEmma = tenant.slug === "emma-farmacia-dimostrativa";
-  const recording = useMiaRecording(isMia, (text) => sendRef.current(text), setMicError);
-  const useRecording = isMia && recording.available && (!canUseSpeech || preferRecording);
+  const clioOnAppleMobile = isClio && isAppleMobile;
+  const recording = useMiaRecording(isMia || clioOnAppleMobile, (text) => sendRef.current(text), setMicError, clioOnAppleMobile ? tenant.slug : undefined);
+  const useRecording = recording.available && (clioOnAppleMobile || (isMia && (!canUseSpeech || preferRecording)));
 
   const lastAssistantMessage = [...messages].reverse().find((item) => item.role === "assistant")?.content || tenant.orderFallbackText;
   const businessHasMessages = isMia && miaMode === "business" && messages.some(({ role }) => role === "user");
@@ -100,6 +105,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
 
   useEffect(() => {
     setCanUseSpeech("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+    setIsAppleMobile(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
     return () => {
       continuousRef.current = false;
       chatRequestRef.current?.abort();
@@ -140,7 +146,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
 
   function stopSpeech() {
     stoppedRef.current = true;
-    if (isMia) {
+    if (isMia || clioOnAppleMobile) {
       chatRequestRef.current?.abort();
       chatRequestRef.current = null;
       voiceRequestRef.current?.abort();
@@ -270,7 +276,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     if (playing?.then) playing.then(() => { audioUnlockedRef.current = true; }).catch(() => {});
   }
 
-  async function speak(text, onAudioStart = () => {}) {
+  async function speak(text, onAudioStart = () => {}, cachedAudio) {
     const sequence = ++speechSequenceRef.current;
     if (stoppedRef.current) return;
     let revealed = false;
@@ -284,21 +290,29 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     }
     try {
       audioRef.current?.pause();
-      const voiceRequest = isMia ? new AbortController() : null;
+      const voiceRequest = isMia || clioOnAppleMobile ? new AbortController() : null;
       if (voiceRequest) voiceRequestRef.current = voiceRequest;
-      const response = await fetch("/api/speech", {
-        method: "POST",
-        signal: voiceRequest?.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: clean,
-          tenantSlug: tenant.slug,
-          provider: tenant.voice,
-          voiceId: tenant.voiceId
-        })
-      });
-      if (!response.ok) throw new Error("speech");
-      const blob = await response.blob();
+      let blob = cachedAudio;
+      if (!blob) {
+        const response = await fetch("/api/speech", {
+          method: "POST",
+          signal: voiceRequest?.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: clean,
+            tenantSlug: tenant.slug,
+            provider: tenant.voice,
+            voiceId: tenant.voiceId
+          })
+        });
+        if (!response.ok) throw new Error("speech");
+        blob = await response.blob();
+      }
+      if (sequence !== speechSequenceRef.current || stoppedRef.current) return;
+      if (clioOnAppleMobile) {
+        replayRef.current = { text: clean, blob };
+        setReplayAvailable(true);
+      }
       const onset = isMia && miaMode === "casa" ? await speechOnset(blob) : 0;
       const url = URL.createObjectURL(blob);
       if (voiceRequestRef.current === voiceRequest) voiceRequestRef.current = null;
@@ -324,7 +338,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       };
       let finishPlayback;
       const playbackDone = new Promise((resolve) => { finishPlayback = resolve; });
-      if (isEmma || isMia) finishPlaybackRef.current = finishPlayback;
+      if (isEmma || isMia || clioOnAppleMobile) finishPlaybackRef.current = finishPlayback;
       audio.onended = finishPlayback;
       audio.onerror = finishPlayback;
       let signal;
@@ -581,7 +595,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     startRecognition();
   }
 
-  const canStop = speaking || (isMia && (loading || preparingVoice));
+  const canStop = speaking || ((isMia || clioOnAppleMobile) && (loading || preparingVoice));
   const microphoneLabel = canStop ? `Ferma ${tenant.assistantName}`
     : useRecording ? recording.phase === "recording" ? "Invia registrazione" : "Registra una domanda"
     : micEnabled ? "Disattiva ascolto continuo" : `Attiva ascolto continuo con ${tenant.assistantName}`;
@@ -589,11 +603,21 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   function activateMicrophone() {
     if (canStop) { stopSpeech(); return; }
     if (useRecording) { unlockAudio(); recording.toggle(); return; }
-    if (isMia && !canUseSpeech) {
+    if ((isMia || clioOnAppleMobile) && !canUseSpeech) {
       setMicError(immersive ? "Microfono non disponibile. Tocca Riduci per scrivere." : "Microfono non disponibile. Puoi scrivere la domanda.");
       return;
     }
     toggleListening();
+  }
+
+  function replayLastResponse() {
+    const saved = replayRef.current;
+    if (!saved || busyRef.current || loadingRef.current || recording.phase !== "idle") return;
+    stoppedRef.current = false;
+    busyRef.current = true;
+    void speak(saved.text, undefined, saved.blob).finally(() => {
+      if (!speakingRef.current) busyRef.current = false;
+    });
   }
 
   const timerTime = formatMiaTimer(secondsLeft);
@@ -609,7 +633,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   }
 
   return (
-    <div className="assistant-panel">
+    <div className={clioOnAppleMobile ? "assistant-panel clio-ios-panel" : "assistant-panel"}>
       {renderMiaModeSwitch("desktop")}
       <header className="assistant-header">
         <div className="assistant-title">
@@ -647,8 +671,8 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       </details>}
       {isMia && miaMode === "business" && <a className="mia-business-quote" href="/#contatti">Richiedi preventivo</a>}
       <div className={`action-dock ${whatsappUrl ? "" : "action-dock--chat-only"}`}>
-        <form className="composer" onSubmit={(event) => { event.preventDefault(); if (!isMia || recording.phase === "idle") send(input); }}>
-          <button className={`icon-button ${micEnabled || recording.phase === "recording" ? "is-listening" : ""}`} disabled={(!isMia && !canUseSpeech && !canStop) || recording.phase === "starting" || recording.phase === "transcribing"} onClick={activateMicrophone} type="button" aria-label={microphoneLabel}>
+        <form className="composer" onSubmit={(event) => { event.preventDefault(); if ((!isMia && !clioOnAppleMobile) || recording.phase === "idle") send(input); }}>
+          <button className={`icon-button ${micEnabled || recording.phase === "recording" ? "is-listening" : ""}`} disabled={(!isMia && !clioOnAppleMobile && !canUseSpeech && !canStop) || recording.phase === "starting" || recording.phase === "transcribing"} onClick={activateMicrophone} type="button" aria-label={microphoneLabel}>
             {isMia ? (
               <svg className="mia-mic-icon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="9" y="2.5" width="6" height="12" rx="3" />
@@ -658,11 +682,14 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
             <span className="voice-label">{canStop || micEnabled ? "Stop" : recording.phase === "recording" ? "Invia" : "Parla"}</span>
           </button>
           <input aria-label="Messaggio" onChange={(event) => setInput(event.target.value)} placeholder={tenant.inputPlaceholder} value={input} />
-          <button aria-label="Invia messaggio" className="send-button" disabled={loading || (isMia && (preparingVoice || speaking || recording.phase !== "idle")) || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
+          <button aria-label="Invia messaggio" className="send-button" disabled={loading || ((isMia || clioOnAppleMobile) && (preparingVoice || speaking || recording.phase !== "idle")) || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
         </form>
         {whatsappUrl ? (
           <a aria-label={businessDraft ? "Apri WhatsApp con il riepilogo" : "Apri WhatsApp"} className="whatsapp-link" href={whatsappUrl} target="_blank" rel="noreferrer"><span className="whatsapp-icon" aria-hidden="true">W</span>WhatsApp</a>
         ) : null}
+        {clioOnAppleMobile && replayAvailable && <button className="clio-repeat-audio" type="button" disabled={loading || speaking || recording.phase !== "idle"} onClick={replayLastResponse} aria-label="Riascolta la risposta di Clio">
+          <span aria-hidden="true">▶</span>
+        </button>}
         <button type="button" onClick={shareAvatar} aria-label={"Condividi " + tenant.assistantName} title="Condividi avatar" className="avatar-share-button" style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", border: "1px solid #ffffff70", background: "#102638dd", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.3M8.7 13.3l6.6 4.3"/></svg></button>
         {shareNotice ? <span role="status" style={{ fontSize: 11, color: "white", maxWidth: 160 }}>{shareNotice}</span> : null}
       </div>

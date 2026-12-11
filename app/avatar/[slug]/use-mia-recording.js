@@ -9,7 +9,7 @@ function release(session) {
   session.stream?.getTracks().forEach((track) => track.stop());
 }
 
-export function useMiaRecording(enabled, onTranscript, onError) {
+export function useMiaRecording(enabled, onTranscript, onError, slug) {
   const [available, setAvailable] = useState(false);
   const [phase, setPhase] = useState("idle");
   const sessionRef = useRef(null);
@@ -52,7 +52,7 @@ export function useMiaRecording(enabled, onTranscript, onError) {
         setPhase("transcribing");
         try {
           const audio = new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type });
-          const response = await fetch("/api/mia-transcribe", { method: "POST", body: audio, signal: session.controller.signal });
+          const response = await fetch(slug ? "/api/mia-transcribe?avatar=" + encodeURIComponent(slug) : "/api/mia-transcribe", { method: "POST", body: audio, signal: session.controller.signal });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error);
           if (sessionRef.current === session) {
