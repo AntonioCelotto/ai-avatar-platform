@@ -10,6 +10,7 @@ import HomeAvatarShowcase from "./home-avatar-showcase";
 import { PetPackage, PetPromotion } from "./pet-offer";
 import { RestaurantPackage, RestaurantPromotion } from "./restaurant-offer";
 import MemorialPromotion from "./memorial-promotion";
+import HotelPromotion from "./hotel-promotion";
 import SkillExplorer from "./skills/skill-explorer";
 import "./skills/skills.css";
 import "./experience-showcase.css";
@@ -47,6 +48,7 @@ export default function LandingPage(){return <main className="landing">
   <PetPromotion />
   <RestaurantPromotion />
   <MemorialPromotion />
+  <HotelPromotion />
   <SkillExplorer />
   <section className="a1-experience-showcase" id="experience" aria-labelledby="experience-title">
     <div className="a1-experience-copy">
