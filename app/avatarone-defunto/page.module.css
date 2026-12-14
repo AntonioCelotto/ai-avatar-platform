@@ -1,0 +1,70 @@
+.page {
+  --bg: #111b29;
+  --panel: #1b2839;
+  --line: #354156;
+  --text: #fff5e8;
+  --muted: #d7dce3;
+  --accent: #f0c489;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.page :is(h1, h2, h3, p) { margin: 0; }
+.page a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.shell { width: min(1200px, calc(100% - 64px)); margin-inline: auto; }
+.header { background: #fff9f0; color: #162235; }
+.navigation { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 16px; }
+.navigation nav { display: flex; flex-wrap: wrap; gap: 24px; }
+.navigation a { text-decoration: none; }
+.navigation nav a:hover, .footer a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 1.18rem; font-weight: 750; }
+
+.hero { position: relative; display: grid; align-items: center; min-height: 615px; isolation: isolate; overflow: hidden; }
+.heroImage { object-fit: cover; object-position: center; z-index: -2; }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #111b29 2%, #111b29dc 34%, transparent 76%); }
+.heroContent { padding-block: 78px; }
+.hero h1 { font-size: clamp(3.2rem, 7vw, 6.7rem); line-height: .96; letter-spacing: -.06em; margin-block: 16px 24px; }
+.eyebrow { color: var(--accent); font-weight: 740; text-transform: uppercase; letter-spacing: .12em; font-size: .82rem; }
+.page .lead { max-width: 46ch; color: var(--muted); font-size: 1.10rem; line-height: 1.64; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.button, .outline { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border: 1px solid transparent; border-radius: 8px; text-decoration: none; font-weight: 720; }
+.page .button { background: var(--accent); color: #211609; }
+.page .button:hover { background: #ffe1b5; }
+.page .outline { color: var(--text); border-color: #b6bdc9; }
+.page .outline:hover { background: #ffffff13; }
+
+.section { padding-block: clamp(52px, 7vw, 92px); }
+.section h2 { font-size: clamp(2rem, 4vw, 3.7rem); line-height: 1.05; letter-spacing: -.045em; }
+.section h2 + .lead { margin-top: 16px; }
+.section h3 { font-size: 1.32rem; line-height: 1.24; }
+.section h3 + p { color: var(--muted); margin-top: 10px; line-height: 1.64; }
+.band { background: var(--panel); border-block: 1px solid var(--line); }
+.grid, .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 4vw, 40px); }
+.grid { margin-top: 28px; }
+.split { align-items: center; }
+.card { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); }
+.card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.card > div, .contact { padding: clamp(20px, 3vw, 30px); }
+.options article { border-top: 1px solid var(--line); padding-top: 18px; }
+.materials { margin: 0; padding-left: 1.3rem; color: var(--muted); line-height: 1.66; }
+.materials li + li { margin-top: 8px; }
+.relatedImage { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px; }
+.page .price { color: var(--accent); font-size: clamp(2.4rem, 5vw, 3.5rem); font-weight: 760; margin-block: 10px; }
+.contact { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.contact .button { margin-top: 22px; }
+.footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
+.footer .navigation { justify-content: flex-start; flex-wrap: wrap; padding-block: 25px; }
+
+@media (max-width: 720px) {
+  .shell { width: calc(100% - 36px); }
+  .navigation { flex-wrap: wrap; gap: 12px; }
+  .navigation nav { order: 2; width: 100%; gap: 18px; font-size: .92rem; }
+  .header .button { display: none; }
+  .hero { display: block; min-height: auto; padding-top: min(57vw, 320px); }
+  .heroImage { object-position: right 30%; height: min(72vw, 375px) !important; }
+  .hero::after { background: linear-gradient(0deg, #111b29 0%, #111b29 50%, #111b2900 90%); }
+  .heroContent { padding-block: 14px 40px; }
+  .grid, .split { grid-template-columns: 1fr; }
+}

@@ -187,6 +187,7 @@ body:has(.landing) {
 .landing .sector-card-benessere { --card-accent:#77a98d; }
 .landing .sector-card-ristorazione { --card-accent:#d77d38; }
 .landing .sector-card-immobiliare { --card-accent:#755cde; }
+.landing .sector-card-avatarone-defunto { --card-accent: #8c562b; }
 .landing .home-sector-grid .sector-card { border-top: 3px solid var(--card-accent); }
 .landing .home-sector-grid .sector-card b,.landing .home-sector-grid .sector-card small { color: var(--card-accent); }
 
