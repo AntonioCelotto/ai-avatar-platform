@@ -1,0 +1,72 @@
+:global(html):has(.page),
+:global(body):has(.page) {
+  height: auto;
+  min-height: 100%;
+  overscroll-behavior: auto;
+}
+:global(html):has(.page) { overflow-x: hidden; overflow-y: auto; }
+:global(body):has(.page) { overflow: visible; }
+
+.page {
+  --pet-dark: #063729;
+  --pet-deep: #052d23;
+  --pet-panel: #104737;
+  --pet-cream: #fff6e2;
+  --pet-light: #dfede4;
+  --pet-gold: #fff0cf;
+  --pet-ink: #143b30;
+  background: #f5faf6;
+  color: var(--pet-ink);
+  min-height: 100vh;
+  font-family: Inter, system-ui, sans-serif;
+}
+.page :is(h1, h2, h3, figure) { margin: 0; }
+.page a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.shell { width: min(1190px, calc(100% - 64px)); margin-inline: auto; }
+.header { background: #fffaf0; }
+.nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding-block: 15px; }
+.nav nav { display: flex; flex-wrap: wrap; gap: 22px; }
+.nav a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 1.15rem; font-weight: 750; }
+
+.hero { background: var(--pet-dark); color: var(--pet-cream); }
+.heroGrid { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); align-items: center; gap: 34px; min-height: 530px; padding-block: 52px; }
+.heroImage { display: block; width: 100%; height: auto; border-radius: 22px; clip-path: inset(2.4% 0 0 round 20px); }
+.hero h1 { max-width: 13ch; font-size: clamp(3rem, 6vw, 5.85rem); line-height: .96; letter-spacing: -.06em; margin-block: 14px 20px; }
+.eyebrow { color: #b6e3cb; font-weight: 780; text-transform: uppercase; letter-spacing: .12em; font-size: .83rem; }
+.lead { max-width: 51ch; line-height: 1.6; font-size: 1.11rem; }
+.hero .lead, .band .lead { color: var(--pet-light); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 23px; }
+.button, .outline { display: inline-flex; align-items: center; justify-content: center; padding: 11px 18px; min-height: 46px; border: 1px solid transparent; border-radius: 999px; font-weight: 750; }
+.hero .button, .band .button { background: var(--pet-gold); color: var(--pet-dark); }
+.header .button { background: var(--pet-dark); color: var(--pet-cream); }
+.hero .button:hover, .band .button:hover { background: #ffe4a9; }
+.outline { color: var(--pet-cream); border-color: #9dc8b4; }
+.outline:hover { background: #ffffff10; }
+
+.section { padding-block: clamp(49px, 6.5vw, 85px); }
+.section h2 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.04; letter-spacing: -.045em; }
+.section h3 { font-size: 1.22rem; line-height: 1.25; }
+.section h3 + p { color: #395a4c; line-height: 1.58; margin-block: 8px 0; }
+.steps, .features { display: grid; gap: 18px; margin-top: 25px; }
+.steps { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; counter-reset: step; list-style: none; }
+.steps li, .features article { padding: clamp(18px, 2.4vw, 27px); border: 1px solid #cfe0d4; border-radius: 18px; background: #fffdf6; }
+.steps li::before { display: block; counter-increment: step; content: counter(step); color: #477a64; font-weight: 800; margin-bottom: 12px; }
+.features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.band { background: var(--pet-dark); color: var(--pet-cream); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); align-items: center; gap: clamp(25px, 5vw, 60px); }
+.example { padding: clamp(19px, 3vw, 32px); border: 1px solid #50816d; border-radius: 20px; background: var(--pet-panel); }
+.example figcaption { margin-bottom: 14px; color: #cce5d8; font-size: .88rem; font-weight: 650; }
+.example p { margin-block: 10px 0; padding: 14px; border-radius: 12px; background: var(--pet-deep); line-height: 1.5; }
+.example strong { color: var(--pet-gold); margin-right: 5px; }
+.footer { background: var(--pet-deep); color: var(--pet-light); font-size: .94rem; }
+.footer .nav { justify-content: flex-start; padding-block: 22px; }
+
+@media (max-width: 760px) {
+  .shell { width: calc(100% - 36px); }
+  .heroGrid, .steps, .features, .split { grid-template-columns: 1fr; }
+  .heroGrid { gap: 22px; min-height: auto; padding-block: 40px; }
+  .heroImage { border-radius: 15px; }
+  .header .nav nav { order: 2; width: 100%; gap: 15px; font-size: .92rem; }
+  .header .button { display: none; }
+}

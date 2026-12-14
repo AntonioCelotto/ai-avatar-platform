@@ -16,12 +16,12 @@ const orderUrl = orderWhatsAppUrl(
 
 export function PetPromotion() {
   return (
-    <section className="pet-promotion" aria-labelledby="pet-promotion-title">
+    <section className="pet-promotion" id="pet" aria-labelledby="pet-promotion-title">
       <div className="pet-promotion-copy">
         <p className="eyebrow">AvatarOne Pet</p>
         <h2 id="pet-promotion-title">Il tuo animale, il suo avatar.</h2>
         <p>Da una foto, un avatar che parla. Scegli la voce e raccontaci il suo carattere, poi condividilo con chi vuoi.</p>
-        <a className="pet-offer-cta" href="#avatarone-pet">Scopri il pacchetto Pet</a>
+        <a className="pet-offer-cta" href="/pet">Scopri AvatarOne Pet</a>
       </div>
       <img
         src="/avatarone-pet.webp"
