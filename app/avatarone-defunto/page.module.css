@@ -1,3 +1,17 @@
+:global(html):has(.page),
+:global(body):has(.page) {
+  height: auto;
+  min-height: 100%;
+  overscroll-behavior: auto;
+}
+
+:global(html):has(.page) {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+:global(body):has(.page) { overflow: visible; }
+
 .page {
   --bg: #111b29;
   --panel: #1b2839;
