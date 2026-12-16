@@ -35,6 +35,6 @@ export default function SectorPage({ sector }) {
     <section className="dark-section sector-usecases"><div className="inner"><div><p className="eyebrow">Una conoscenza su misura</p><h2>Il tuo AvatarOne impara dalla tua azienda.</h2><p>Carichiamo sito, PDF, cataloghi e informazioni operative in un ambiente separato e aggiornabile.</p></div><ul>{item.useCases.map(useCase=><li key={useCase}>{useCase}</li>)}</ul></div></section>
 
     <section className="section contact-wrap" id="contatti"><div><p className="eyebrow">La tua demo di settore</p><h2>Facci vedere la tua azienda.</h2><p className="hero-copy">Inviaci il sito e il materiale principale: prepareremo una proposta AvatarOne personalizzata per il tuo settore.</p><p><strong>New Digital App</strong><br/>Via Antonio Bertola 59, Torino<br/>P. IVA 12254210011</p></div><ContactForm /></section>
-    <footer className="footer">© 2026 New Digital App · AvatarOne <Link href="/">Home</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Condizioni</Link></footer>
+    <footer className="footer">© 2026 NDA · AvatarOne <Link href="/">Home</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Condizioni</Link></footer>
   </main>;
 }
