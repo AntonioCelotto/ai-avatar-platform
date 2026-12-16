@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { primaNotaAccount, primaNotaLogo } from "../prima-nota-promotion";
+import { primaNotaAccount } from "../prima-nota-promotion";
 import styles from "./prima-nota.module.css";
 
 export const metadata = {
@@ -32,9 +32,9 @@ export default function PrimaNotaPage() {
             <a className={styles.secondary} href="#funzioni">Scopri le funzioni</a>
           </div>
         </div>
-        <div className={styles.markPanel} aria-hidden="true">
-          <img src={primaNotaLogo} alt="" width="256" height="256" />
-        </div>
+        <figure className={styles.photo}>
+          <img src="/prima-nota/primanota-ufficio.webp" alt="Due colleghi controllano incassi e spese con il portatile e le ricevute" width="1200" height="800" fetchPriority="high" decoding="async" />
+        </figure>
       </section>
       <section className={styles.details} id="funzioni" aria-labelledby="prima-nota-features">
         <h2 id="prima-nota-features">Cosa puoi fare con Prima Nota</h2>
