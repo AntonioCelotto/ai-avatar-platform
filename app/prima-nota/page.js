@@ -24,7 +24,7 @@ export default function PrimaNotaPage() {
       </nav>
       <section className={styles.hero} aria-labelledby="prima-nota-title">
         <div>
-          <p className={styles.byline}>New Digital App · by AvatarOne</p>
+          <p className={styles.byline}>NDA Europe Srl · by AvatarOne</p>
           <h1 id="prima-nota-title">NDA Prima Nota</h1>
           <p>Organizza documenti, incassi e spese. A fine mese hai il registro pronto da condividere con il commercialista.</p>
           <div className={styles.actions}>
@@ -50,11 +50,11 @@ export default function PrimaNotaPage() {
       <section className={styles.offer} aria-labelledby="prima-nota-price">
         <div>
           <h2 id="prima-nota-price">59 € + IVA al mese per azienda</h2>
-          <p>Pagamento tramite bonifico bancario. Le nuove attivazioni apriranno quando saranno disponibili le coordinate di incasso.</p>
+          <p>Per aziende con partita IVA italiana. Pagamento tramite bonifico a NDA Europe Srl, con fattura.</p>
         </div>
         <a className={styles.primary} href={primaNotaAccount}>Accedi all’area aziende</a>
       </section>
-      <footer className={styles.footer}><Link href="/">Torna alla home AvatarOne</Link><span>New Digital App Srl</span></footer>
+      <footer className={styles.footer}><Link href="/">Torna alla home AvatarOne</Link><span>NDA Europe Srl · P. IVA 13437020012</span></footer>
     </main>
   );
 }
