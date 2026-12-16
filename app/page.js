@@ -7,6 +7,7 @@ import { sectorCards } from "./settori/sector-data";
 import "./settori/sector-pages.css";
 import ResponsiveNav from "./responsive-nav";
 import HomeAvatarShowcase from "./home-avatar-showcase";
+import PrimaNotaPromotion from "./prima-nota-promotion";
 import { PetPackage, PetPromotion } from "./pet-offer";
 import { RestaurantPackage, RestaurantPromotion } from "./restaurant-offer";
 import MemorialPromotion from "./memorial-promotion";
@@ -45,6 +46,7 @@ export const metadata = {
 export default function LandingPage(){return <main className="landing">
   <ResponsiveNav />
   <section className="hero"><div><p className="eyebrow">New Digital App · AI Studio</p><h1>La tua azienda diventa una <span className="gradient-text">persona digitale.</span></h1><p className="hero-copy">Accoglie i tuoi clienti, conosce la tua azienda e li accompagna verso i tuoi servizi. Con le skill e le integrazioni su misura, AvatarOne può diventare parte del tuo lavoro quotidiano: dal sito al tablet, fino al totem.</p><div className="hero-actions"><a className="primary-cta" href="#skill">Scopri cosa può fare</a><Link className="secondary-cta" href="/avatar/mia-nda">Parla con MIA</Link></div><div className="trust-row"><span>Configurazione gestita da NDA</span><span>Conoscenza separata</span><span>Link e QR condivisibili</span></div></div><HomeAvatarShowcase /></section>
+  <PrimaNotaPromotion />
   <PetPromotion />
   <RestaurantPromotion />
   <MemorialPromotion />
