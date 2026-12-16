@@ -1,7 +1,7 @@
 import Link from "next/link";
 import styles from "./prima-nota/prima-nota.module.css";
 
-export const primaNotaAccount = "https://mia-prima-nota-nda.new-digital-0805.chatgpt.site/account";
+export const primaNotaDemo = "https://mia-prima-nota-nda.new-digital-0805.chatgpt.site/demo";
 
 export default function PrimaNotaPromotion() {
   return (
@@ -11,8 +11,8 @@ export default function PrimaNotaPromotion() {
         <h2 id="prima-nota-home-title">Prima Nota</h2>
         <p>Carica scontrini e fatture, abbina i movimenti di cassa, banca e carte e consegna al commercialista il registro del mese in Excel.</p>
         <div className={styles.actions}>
-          <Link className={styles.primary} href="/prima-nota">Scopri Prima Nota</Link>
-          <a className={styles.secondary} href={primaNotaAccount}>Accedi all’area aziende</a>
+          <Link className={styles.primary} href="/prima-nota">Scopri le funzioni</Link>
+          <a className={styles.secondary} href={primaNotaDemo}>Apri la demo</a>
         </div>
       </div>
       <figure className={styles.photo}>

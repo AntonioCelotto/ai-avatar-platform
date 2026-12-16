@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { primaNotaAccount } from "../prima-nota-promotion";
+import { primaNotaDemo } from "../prima-nota-promotion";
 import styles from "./prima-nota.module.css";
 
 export const metadata = {
@@ -20,7 +20,7 @@ export default function PrimaNotaPage() {
     <main className={styles.page}>
       <nav className={styles.top} aria-label="Navigazione Prima Nota">
         <Link href="/">AvatarOne</Link>
-        <a className={styles.secondary} href={primaNotaAccount}>Accedi all’area aziende</a>
+        <a className={styles.secondary} href={primaNotaDemo}>Apri la demo</a>
       </nav>
       <section className={styles.hero} aria-labelledby="prima-nota-title">
         <div>
@@ -28,8 +28,7 @@ export default function PrimaNotaPage() {
           <h1 id="prima-nota-title">NDA Prima Nota</h1>
           <p>Organizza documenti, incassi e spese. A fine mese hai il registro pronto da condividere con il commercialista.</p>
           <div className={styles.actions}>
-            <a className={styles.primary} href={primaNotaAccount}>Accedi all’area aziende</a>
-            <a className={styles.secondary} href="#funzioni">Scopri le funzioni</a>
+            <a className={styles.primary} href="#funzioni">Scopri le funzioni</a>
           </div>
         </div>
         <figure className={styles.photo}>
@@ -47,12 +46,12 @@ export default function PrimaNotaPage() {
           ))}
         </div>
       </section>
-      <section className={styles.offer} aria-labelledby="prima-nota-price">
+      <section className={styles.offer} aria-labelledby="prima-nota-demo">
         <div>
-          <h2 id="prima-nota-price">59 € + IVA al mese per azienda</h2>
-          <p>Per aziende con partita IVA italiana. Pagamento tramite bonifico a NDA Europe Srl, con fattura.</p>
+          <h2 id="prima-nota-demo">Guarda la dashboard</h2>
+          <p>Apri la demo con movimenti fittizi già inseriti. Si apre senza account.</p>
         </div>
-        <a className={styles.primary} href={primaNotaAccount}>Accedi all’area aziende</a>
+        <a className={styles.primary} href={primaNotaDemo}>Apri la demo</a>
       </section>
       <footer className={styles.footer}><Link href="/">Torna alla home AvatarOne</Link><span>NDA Europe Srl · P. IVA 13437020012</span></footer>
     </main>
