@@ -74,5 +74,4 @@ export const sectorCards = [
   ["benessere", "Benessere", "Consulente AI per trattamenti e appuntamenti.", "/giulia-benessere-poster.jpg", "Giulia"],
   ["ristorazione", "Ristorazione", "Menu parlante, territorio e prenotazioni.", "/marco-ristorazione-poster.jpg", "Marco"],
   ["immobiliare", "Immobiliare", "Presentazione immobili e contatti qualificati.", "/ilaria-immobiliare-poster.jpg", "Ilaria"],
-  ["avatarone-defunto", "AvatarOne Defunto", "Avatar commemorativo per famiglie, su smartphone o Mini Box.", "/avatarone-defunto/dialogo.webp", "Ricordo Eterno"],
 ];

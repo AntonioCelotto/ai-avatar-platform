@@ -279,3 +279,30 @@ body:has(.landing) {
   #funzioni .feature-card { transition: none; }
   #funzioni .feature-card:hover { transform: none; }
 }
+
+.landing .home-private {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  width: calc(100% - 36px);
+  max-width: 1132px;
+  margin: 24px auto 42px;
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid #dce5ef;
+  border-radius: 22px;
+  background: #edf3fa;
+}
+
+.landing .home-private h2 {
+  margin: 0 0 6px;
+  font-size: clamp(25px, 3.2vw, 36px);
+  letter-spacing: -.035em;
+}
+
+.landing .home-private p {
+  margin: 0;
+  color: #475569;
+  line-height: 1.55;
+}

@@ -119,7 +119,7 @@ export default function PetPage() {
 
       <footer className={styles.footer}><div className={styles.shell + " " + styles.nav}>
         <span>AvatarOne.it by NDA</span>
-        <Link href="/">Home</Link>
+        <Link href="/privati">Soluzioni per privati</Link>
         <Link href="/privacy">Privacy</Link>
       </div></footer>
     </div>

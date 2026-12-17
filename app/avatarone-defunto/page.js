@@ -144,7 +144,7 @@ export default function MemorialAvatarPage() {
       <footer className={styles.footer}>
         <div className={styles.shell + " " + styles.navigation}>
           <span>AvatarOne NDA · Ricordo Eterno</span>
-          <Link href="/avatar#settori">Tutte le soluzioni</Link>
+          <Link href="/privati">Soluzioni per privati</Link>
           <Link href="/privacy">Privacy</Link>
         </div>
       </footer>
