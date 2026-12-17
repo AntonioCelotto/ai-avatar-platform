@@ -4,6 +4,7 @@ import { enforceRateLimit, requestIp } from "../../lib/rate-limit";
 import { demoCupQuery, DEMO_SLUG } from "../../lib/cup-demo";
 import { ETHRASOL_SLUG } from "../../lib/ethrasol-catalog.js";
 import { ethrasolResponse } from "../../lib/ethrasol-chat.js";
+import { proposeEthrasolDraftCommand } from "../../lib/ethrasol-draft-command.js";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 import { miaCitations, miaInstructions, miaNeedsSearch } from "../../lib/mia-public-chat.js";
 import { MIA_QUOTE_FORMAT } from "../../lib/mia-quote.js";
@@ -29,12 +30,16 @@ export async function POST(request) {
     ? payload.messages.filter((item) => item && ["user", "assistant"].includes(item.role)).slice(-10).map((item) => ({ role: item.role, content: String(item.content || "").slice(0, 1800) }))
     : [];
   if (!messages.some((item) => item.role === "user" && item.content.trim())) return Response.json({ error: "Messaggio mancante." }, { status: 400 });
-  if (!process.env.OPENAI_API_KEY) return Response.json({ error: "Motore AI non configurato." }, { status: 503 });
   let verifiedPortalScope=null;
   if(slug===ETHRASOL_SLUG&&(request.headers.get('authorization')||payload.catalogContext?.embedded)){
     try{verifiedPortalScope=await portalScope(request,payload.catalogContext?.networkId);}catch(error){return Response.json({error:error.message},{status:error.status||403,headers:{'Cache-Control':'no-store'}});}
   }
   const latestQuestion = [...messages].reverse().find((item) => item.role === "user")?.content || "";
+  if (slug === ETHRASOL_SLUG) {
+    const proposal = proposeEthrasolDraftCommand(latestQuestion,verifiedPortalScope?payload.catalogContext:null);
+    if (proposal) return Response.json(proposal,{headers:{'Cache-Control':'no-store'}});
+  }
+  if (!process.env.OPENAI_API_KEY) return Response.json({ error: "Motore AI non configurato." }, { status: 503 });
   const miaMode = slug === MIA_PUBLIC_SLUG ? (payload.mode === "casa" ? "casa" : "business") : null;
   const knowledge = miaMode === "casa" ? "" : await getAvatarKnowledgeText(avatar.id, latestQuestion).catch(() => "");
   // CUP demo actions are explicit, confirmed, and isolated to Giulia.
