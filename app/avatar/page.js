@@ -33,9 +33,10 @@ export default function AvatarSolutionsPage() {
             <Image
               src="/experience-hardware/totem-shop.webp"
               alt="L’avatar Mia sul totem AvatarOne all’interno di uno showroom"
-              fill
+              width={720}
+              height={900}
               priority
-              sizes="(max-width: 760px) calc(100vw - 36px), (max-width: 1180px) 44vw, 500px"
+              sizes="(max-width: 436px) calc(100vw - 76px), 360px"
             />
             <figcaption>Mia su totem, in showroom</figcaption>
           </figure>

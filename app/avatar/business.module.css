@@ -35,31 +35,26 @@
 }
 
 .heroPhoto {
-  position: relative;
-  min-height: 340px;
-  aspect-ratio: 1 / 1;
+  justify-self: center;
+  width: min(100%, 360px);
   overflow: hidden;
   margin: 0;
   border-radius: 22px;
-  background: #d3dbe8;
+  background: #101b2c;
 }
 
-.heroPhoto img, .cardPhoto img {
+.cardPhoto img {
   object-fit: cover;
 }
 
 .heroPhoto img {
-  object-position: center 45%;
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .heroPhoto figcaption {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  left: 12px;
   padding: 10px 14px;
-  border-radius: 11px;
-  background: rgba(5, 15, 30, .87);
   color: #fff;
   font-size: 14px;
 }
@@ -171,10 +166,6 @@
     border-radius: 22px;
   }
 
-  .heroPhoto {
-    min-height: 0;
-    max-height: 420px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
