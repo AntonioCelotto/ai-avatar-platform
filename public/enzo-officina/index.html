@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#122337">
+  <title>Enzo Officina · AvatarOne</title>
+  <link rel="stylesheet" href="/enzo-officina/officina.css">
+  <script type="module" src="/enzo-officina/officina.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><img src="/icon.svg" width="36" height="36" alt=""> AvatarOne</a>
+    <p>Demo per MAHLE Componenti Motori Italia</p>
+  </header>
+  <main>
+    <header class="intro">
+      <h1>Enzo Officina</h1>
+      <p>Segui una commessa, leggi la diagnosi e consulta ricambi e documenti.</p>
+      <p class="demo-note">Veicolo, riferimenti e dati dimostrativi · Sistemi aziendali simulati</p>
+    </header>
+    <div class="workspace">
+      <section class="assistant" aria-label="Assistente Enzo">
+        <div class="portrait" data-state="idle">
+          <video id="idle" muted playsinline loop autoplay preload="metadata" aria-hidden="true"></video>
+          <video id="talk" muted playsinline loop preload="auto" aria-hidden="true"></video>
+        </div>
+        <p id="voice-status" class="voice-status" role="status">Enzo pronto</p>
+        <form id="question-form">
+          <label for="question">Chiedi a Enzo</label>
+          <div class="input-row">
+            <input id="question" type="text" maxlength="300" placeholder="Es. Da dove partiamo con il guasto?" required>
+            <button type="submit" class="primary">Invia</button>
+          </div>
+          <div class="voice-actions">
+            <button id="microphone" type="button" class="accent">Parla con Enzo</button>
+            <button id="voice-toggle" type="button" class="secondary" disabled>Ascolta risposta</button>
+          </div>
+        </form>
+        <p id="answer" class="answer" aria-live="polite">Ciao, sono Enzo. Apriamo una commessa e vediamo cosa ci dice la scansione.</p>
+      </section>
+      <section class="workshop" aria-label="Commessa e schede">
+        <div class="job-line"><span>Commessa <strong>OFF-024</strong></span><strong id="job-status">Da diagnosticare</strong></div>
+        <nav class="tasks" aria-label="Schede di officina">
+          <button type="button" data-view="job" aria-pressed="true"><strong>Commessa</strong><small>Accettazione e avanzamento</small></button>
+          <button type="button" data-view="diagnosis" aria-pressed="false"><strong>Diagnosi</strong><small>Report e ipotesi</small></button>
+          <button type="button" data-view="proposal" aria-pressed="false"><strong>Intervento</strong><small>Prossime verifiche</small></button>
+          <button type="button" data-view="parts" aria-pressed="false"><strong>Ricambi</strong><small>Compatibilità e disponibilità</small></button>
+          <button type="button" data-view="document" aria-pressed="false"><strong>Scheda e lotto</strong><small>Revisione e qualità</small></button>
+          <button type="button" data-view="systems" aria-pressed="false"><strong>Sistemi</strong><small>Origine dei dati</small></button>
+        </nav>
+        <article class="detail" aria-labelledby="detail-title">
+          <p id="source" class="source"></p>
+          <h2 id="detail-title"></h2>
+          <dl id="fields"></dl>
+          <button type="button" class="primary" id="save" hidden>Salva come verifica pianificata</button>
+          <p id="feedback" aria-live="polite"></p>
+        </article>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

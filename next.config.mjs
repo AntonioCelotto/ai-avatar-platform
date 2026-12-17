@@ -7,6 +7,9 @@ const nextConfig = {
         has: [{ type: "query", key: "vista", value: "diagnostica" }],
         destination: "/enzo-diagnostica/index.html"
       }, {
+        source: "/enzo-officina",
+        destination: "/enzo-officina/index.html"
+      }, {
         source: "/mia-yacht",
         destination: "/mia-yacht-assets/index.html"
       }]
