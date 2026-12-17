@@ -1,3 +1,4 @@
+import { ETHRASOL_SLUG } from '../../lib/ethrasol-catalog.js';
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 import { MIA_SERVER_SPEECH_LIMIT } from "../../lib/mia-speech.js";
 
@@ -172,8 +173,10 @@ async function generateSpeechResponse(input, tenantSlug = "", provider = "", voi
     const isEnzo = tenantSlug === "enzo-new-digital-app";
     return generateOpenAISpeech(
       input,
-      isEnzo ? "onyx" : "",
-      "Voce italiana naturale e professionale, con dizione chiara. Non leggere simboli o formattazioni."
+      isEnzo ? "onyx" : tenantSlug === ETHRASOL_SLUG ? "nova" : "",
+      tenantSlug === ETHRASOL_SLUG
+        ? "Voce femminile italiana naturale e professionale. Non leggere simboli o formattazioni."
+        : "Voce italiana naturale e professionale, con dizione chiara. Non leggere simboli o formattazioni."
     );
   }
 

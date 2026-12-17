@@ -1,5 +1,7 @@
 "use client";
 
+import { ETHRASOL_SLUG } from '../../lib/ethrasol-catalog.js';
+
 import { useEffect, useRef, useState } from "react";
 import CupDemoPanel from "./cup-demo-panel";
 import PharmacyDemoPanel from "./pharmacy-demo-panel";
@@ -259,7 +261,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   }
 
   async function speakWithBrowser(text, sequence = ++speechSequenceRef.current, onAudioStart = () => {}) {
-    if (!("speechSynthesis" in window)) {
+    if (tenant.slug === ETHRASOL_SLUG || !("speechSynthesis" in window)) {
       resetSpeechVideo();
       return;
     }
@@ -536,7 +538,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         if (!data) throw new Error("Risposta incompleta");
       } else {
         data = await response.json();
-        if (!response.ok) throw new Error(data.error);
+        if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status });
       }
       try { if (fillerRef.current) window.speechSynthesis.cancel(); } catch {}
       fillerRef.current = null;
@@ -565,13 +567,15 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         await speak(reply, () => setMessages((current) => [...current, message]));
         setLoading(false);
       }
-    } catch {
+    } catch (error) {
       try { if (fillerRef.current) window.speechSynthesis.cancel(); } catch {}
       fillerRef.current = null;
       if (openingPlayback) await openingPlayback;
       if (stoppedRef.current || controller.signal.aborted) return;
       setPreparingVoice(false);
-      const fallback = "Non riesco a rispondere in questo momento. Riprova tra poco.";
+      const fallback = tenant.slug === ETHRASOL_SLUG && (error?.status === 401 || error?.status === 403)
+        ? "La sessione ETHRASOL non è più valida. Ricarica il gestionale e accedi di nuovo se richiesto."
+        : "Non riesco a rispondere in questo momento. Riprova tra poco.";
       setMessages((current) => [...current, { role: "assistant", content: fallback }]);
       await speakWithBrowser(fallback);
     } finally {
