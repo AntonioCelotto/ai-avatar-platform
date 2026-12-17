@@ -7,6 +7,7 @@ import { ethrasolResponse } from "../../lib/ethrasol-chat.js";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 import { miaCitations, miaInstructions, miaNeedsSearch } from "../../lib/mia-public-chat.js";
 import { MIA_QUOTE_FORMAT } from "../../lib/mia-quote.js";
+import { miaProgressiveReply } from "../../lib/mia-progressive.js";
 
 export const maxDuration = 60;
 
@@ -86,6 +87,7 @@ export async function POST(request) {
   const cupContext = slug === DEMO_SLUG ? JSON.stringify({ services: demoCupQuery({action:"services"}), availability: demoCupQuery({action:"availability"}), directions: demoCupQuery({action:"directions"}), tickets: demoCupQuery({action:"ticket"}) }) : "";
   const wantsQuote = miaMode === "business" && payload.mode === "business";
   const miaWebSearch = miaMode === "casa" && miaNeedsSearch(latestQuestion, messages);
+  const progressive = Boolean(miaMode && payload.progressive === true && !miaWebSearch);
   const instructions = miaMode ? miaInstructions(miaMode, knowledge || String(avatar.notes || "").slice(0, 1200), miaWebSearch) : [
     `Sei ${String(avatar.spoken_avatar_name || avatar.avatar_name).slice(0, 50)}, assistente digitale di ${String(avatar.company_name).slice(0, 120)}.`,
     `Ruolo: ${String(avatar.personality?.role || "assistente digitale").slice(0, 500)}.`,
@@ -98,18 +100,21 @@ export async function POST(request) {
   ].join("\n");
   try {
     let data, presentation = null, quote = null;
+    const recordUsage = (reply) => insertUsageEvent({ clientId: avatar.id, eventType: "chat", units: 1, metadata: { ip: requestIp(request), inputCharacters: messages.at(-1)?.content?.length || 0, outputCharacters: reply.length } }).catch(() => {});
     if (slug === ETHRASOL_SLUG) {
       ({data, presentation} = await ethrasolResponse({messages,instructions:scopeInstructions(verifiedPortalScope),context:{...payload.catalogContext,portalScope:verifiedPortalScope}}));
     } else {
-      const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({
+      const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", ...(progressive ? { signal: request.signal } : {}), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-5.2",
         instructions: wantsQuote ? instructions + "\nCompila reply con la risposta da pronunciare. Per una richiesta commerciale, compila quote con un breve riepilogo autonomo da mandare ad Antonio, usando settore, obiettivo, canale, integrazioni e tempi effettivamente citati. Se un dato manca, omettilo. Evita prezzi non verificati, impegni e recapiti privati. Usa null per saluti e domande generiche senza un progetto concreto." : instructions,
         input: messages,
         ...(wantsQuote ? { text: { format: MIA_QUOTE_FORMAT } } : {}),
         ...(miaMode ? { store: false } : {}),
+        ...(progressive ? { stream: true } : {}),
         ...(miaWebSearch ? { tools: [{ type: "web_search" }], max_tool_calls: 3 } : {})
       }) });
       if (!response.ok) return Response.json({ error: "Risposta AI non disponibile." }, { status: 502 });
+      if (progressive && response.body) return miaProgressiveReply(response.body, { business: wantsQuote, onComplete: recordUsage });
       data = await response.json();
     }
     const citations = miaMode === "casa" ? miaCitations(data) : [];
@@ -138,7 +143,7 @@ export async function POST(request) {
       reply = last && last.index > 80 ? within.slice(0, last.index + 1).trim() : within.slice(0, within.lastIndexOf(" ")).trim().replace(/[,;:\s]+$/, "") + ".";
     }
     if (!reply) return Response.json({ error: "Risposta AI vuota." }, { status: 502 });
-    insertUsageEvent({ clientId: avatar.id, eventType: "chat", units: 1, metadata: { ip: requestIp(request), inputCharacters: messages.at(-1)?.content?.length || 0, outputCharacters: reply.length } }).catch(() => {});
+    recordUsage(reply);
     return Response.json({ reply, ...(presentation ? {presentation} : {}), ...(citations.length ? { citations } : {}), ...(quote ? { quote } : {}) }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ error: "Connessione AI non disponibile." }, { status: 502 }); }
 }

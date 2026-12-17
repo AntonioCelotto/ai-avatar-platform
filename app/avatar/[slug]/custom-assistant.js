@@ -9,6 +9,7 @@ import { useMiaRecording } from "./use-mia-recording";
 import { miaBusinessMessage } from "../../lib/mia-quote.js";
 import { speechOnset } from "../../lib/audio-onset.js";
 import { miaSpeechSegments } from "../../lib/mia-speech.js";
+import { MIA_PROGRESSIVE_TYPE, readTextLines } from "../../lib/mia-progressive.js";
 
 const miaStop = /^(?:mia[ ,]+)?(?:stop|fermati|basta)(?:[ ,]+mia)?[.! ]*$/i;
 const miaWake = /^ciao[ ,]+mia(?:[.!?, ]+|$)/i;
@@ -248,8 +249,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         speechActivityRef?.current?.("idle");
         speakingRef.current = false;
         setSpeaking(false);
-        busyRef.current = false;
-        restartListeningRef.current();
+        if (!chatRequestRef.current) {
+          busyRef.current = false;
+          restartListeningRef.current();
+        }
       }
     }
   }
@@ -307,12 +310,27 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     if (playing?.then) playing.then(() => { audioUnlockedRef.current = true; }).catch(() => {});
   }
 
-  async function speak(text, onAudioStart = () => {}) {
+  function voiceText(text) {
+    return cleanSpeech(text).replace(/new\s+digital\s+app/gi, isMia ? "enne di a" : "New Digital App");
+  }
+
+  async function downloadVoice(text, signal) {
+    const response = await fetch("/api/speech", {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, tenantSlug: tenant.slug, provider: tenant.voice, voiceId: tenant.voiceId })
+    });
+    if (!response.ok) throw new Error("Voce non disponibile");
+    return response.blob();
+  }
+
+  async function speak(text, onAudioStart = () => {}, preparedVoice) {
     const sequence = ++speechSequenceRef.current;
     if (stoppedRef.current) return;
     let revealed = false;
     const reveal = () => { if (!revealed && sequence === speechSequenceRef.current) { revealed = true; onAudioStart(); } };
-    const clean = cleanSpeech(text).replace(/new\s+digital\s+app/gi, tenant.slug === "mia-nda" ? "enne di a" : "New Digital App");
+    const clean = voiceText(text);
     if (!clean) return;
     if (tenant.voice === "browser" || String(tenant.voice).startsWith("browser")) {
       if (!isMia || miaMode !== "casa") reveal();
@@ -323,19 +341,8 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       audioRef.current?.pause();
       const voiceRequest = isMia ? new AbortController() : null;
       if (voiceRequest) voiceRequestRef.current = voiceRequest;
-      const response = await fetch("/api/speech", {
-        method: "POST",
-        signal: voiceRequest?.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: clean,
-          tenantSlug: tenant.slug,
-          provider: tenant.voice,
-          voiceId: tenant.voiceId
-        })
-      });
-      if (!response.ok) throw new Error("speech");
-      const blob = await response.blob();
+      const blob = preparedVoice ? await preparedVoice : await downloadVoice(clean, voiceRequest?.signal);
+      if (!blob) throw new Error("Voce non disponibile");
       const onset = isMia ? await speechOnset(blob) : 0;
       const url = URL.createObjectURL(blob);
       if (voiceRequestRef.current === voiceRequest) voiceRequestRef.current = null;
@@ -407,7 +414,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       }
     } catch {
       if (sequence !== speechSequenceRef.current || stoppedRef.current) return;
-      if (isMia) speakingRef.current = false;
+      if (isMia) {
+        speakingRef.current = false;
+        voiceRequestRef.current = null;
+      }
       setSpeaking(false);
       if (!isMia || miaMode !== "casa") reveal();
       await speakWithBrowser(clean, sequence, reveal);
@@ -483,6 +493,17 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     }
     const controller = new AbortController();
     chatRequestRef.current = controller;
+    let openingPlayback;
+    let openingText = "";
+    let openingSpoken = false;
+    let audioStarted = false;
+    const markVoice = () => {
+      if (!audioStarted) {
+        audioStarted = true;
+        performance.mark("mia-first-word");
+      }
+      setPreparingVoice(false);
+    };
     setMessages(next);
     setInput("");
     stoppedRef.current = false;
@@ -491,14 +512,31 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     pauseMicForResponse();
     setLoading(true);
     try {
+      if (isMia) performance.mark("mia-question-sent");
       const response = await fetch("/api/custom-chat", {
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json",...(ethrasolToken?{Authorization:`Bearer ${ethrasolToken}`}:{}) },
-        body: JSON.stringify({ slug: tenant.slug, messages: next.slice(-10).map(({ role, content }) => ({ role, content })), ...(isMia ? { mode: miaMode } : {}), ...(catalogContext ? {catalogContext} : {}) })
+        body: JSON.stringify({ slug: tenant.slug, messages: next.slice(-10).map(({ role, content }) => ({ role, content })), ...(isMia ? { mode: miaMode, progressive: true } : {}), ...(catalogContext ? {catalogContext} : {}) })
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
+      let data;
+      if (response.ok && response.body && response.headers.get("content-type")?.includes(MIA_PROGRESSIVE_TYPE)) {
+        for await (const line of readTextLines(response.body)) {
+          if (!line) continue;
+          const event = JSON.parse(line);
+          if (event.error) throw new Error(event.error);
+          if (event.opening && !openingPlayback && !controller.signal.aborted) {
+            openingText = event.opening;
+            setPreparingVoice(true);
+            openingPlayback = speak(openingText, () => { openingSpoken = true; markVoice(); });
+          }
+          if (event.reply) data = event;
+        }
+        if (!data) throw new Error("Risposta incompleta");
+      } else {
+        data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+      }
       try { if (fillerRef.current) window.speechSynthesis.cancel(); } catch {}
       fillerRef.current = null;
       if (stoppedRef.current || controller.signal.aborted) return;
@@ -508,8 +546,20 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       if (isMia) {
         setMessages((current) => [...current, message]);
         setLoading(false);
-        if (miaMode === "casa") await sayMiaCasa(reply);
-        else await speak(reply);
+        const rest = reply.startsWith(openingText) ? reply.slice(openingText.length).trim() : reply;
+        const browserVoice = tenant.voice === "browser" || String(tenant.voice).startsWith("browser");
+        const prepared = openingPlayback && rest && !browserVoice
+          ? downloadVoice(voiceText(rest), controller.signal).catch(() => null)
+          : undefined;
+        if (openingPlayback) await openingPlayback;
+        if (stoppedRef.current || controller.signal.aborted) return;
+        const remaining = openingSpoken ? rest : reply;
+        if (remaining) {
+          busyRef.current = true;
+          setPreparingVoice(true);
+          await speak(remaining, markVoice, remaining === rest ? prepared : undefined);
+        }
+        setPreparingVoice(false);
       } else {
         await speak(reply, () => setMessages((current) => [...current, message]));
         setLoading(false);
@@ -517,7 +567,9 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     } catch {
       try { if (fillerRef.current) window.speechSynthesis.cancel(); } catch {}
       fillerRef.current = null;
+      if (openingPlayback) await openingPlayback;
       if (stoppedRef.current || controller.signal.aborted) return;
+      setPreparingVoice(false);
       const fallback = "Non riesco a rispondere in questo momento. Riprova tra poco.";
       setMessages((current) => [...current, { role: "assistant", content: fallback }]);
       await speakWithBrowser(fallback);
