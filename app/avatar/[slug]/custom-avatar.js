@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AvatarVideo } from "../../avatar-video";
 import CustomAssistant from "./custom-assistant";
 import AvatarInstall from "./install-avatar";
+import { usesProgressiveSpeech } from "../../lib/avatar-speech.js";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 
 const STORAGE_KEY = "avatarone:custom-avatars";
@@ -111,6 +112,8 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
       "--signal": "#64e9f7"
     }
   };
+  const progressiveSpeech = usesProgressiveSpeech(initialAvatar);
+  const synchronizePlayback = isMiaN20 || (progressiveSpeech && tenant.avatarVideo && (tenant.avatarIdleVideo || tenant.avatarPoster));
   const synchronizedSpeechVideo = ["enzo-new-digital-app", "lorenzo-reggia-di-caserta"].includes(tenant.slug) && tenant.avatarVideo
     ? speechVideoRef
     : undefined;
@@ -215,7 +218,7 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
         <AvatarInstall name={tenant.assistantName} />
         <div className="avatar-frame" aria-label={`Avatar ${tenant.spokenAssistantName}`}>
           {Boolean(tenant.avatarVideo || tenant.avatarIdleVideo)
-            ? <AvatarVideo label={`Avatar video ${tenant.spokenAssistantName}`} poster={tenant.avatarPoster} src={tenant.avatarVideo || tenant.avatarIdleVideo} idleSrc={tenant.avatarIdleVideo} speechVideoRef={synchronizedSpeechVideo} playOnlyWhenSpeaking={isMiaN20} speechActivityRef={isMiaN20 ? speechActivityRef : undefined} />
+            ? <AvatarVideo label={`Avatar video ${tenant.spokenAssistantName}`} poster={tenant.avatarPoster} src={tenant.avatarVideo || tenant.avatarIdleVideo} idleSrc={tenant.avatarIdleVideo} speechVideoRef={synchronizedSpeechVideo} playOnlyWhenSpeaking={Boolean(synchronizePlayback)} speechActivityRef={synchronizePlayback ? speechActivityRef : undefined} />
             : tenant.avatarPoster
               ? <img className="custom-avatar-image" alt={`Avatar ${tenant.spokenAssistantName}`} src={tenant.avatarPoster} />
               : <div className="custom-avatar-placeholder" aria-label="Immagine avatar non disponibile">{tenant.spokenAssistantName.slice(0, 1)}</div>}
@@ -227,7 +230,7 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
         </div>
       </section>
       <section className="assistant-workspace" aria-label={`Chat con ${tenant.assistantName}`}>
-        <CustomAssistant tenant={tenant} immersive={immersive} onPresentation={onPresentation} catalogContext={catalogContext} ethrasolToken={ethrasolToken} speechVideoRef={synchronizedSpeechVideo} speechActivityRef={isMiaN20 ? speechActivityRef : undefined} />
+        <CustomAssistant tenant={tenant} immersive={immersive} onPresentation={onPresentation} catalogContext={catalogContext} ethrasolToken={ethrasolToken} speechVideoRef={synchronizedSpeechVideo} progressiveSpeech={progressiveSpeech} speechActivityRef={synchronizePlayback ? speechActivityRef : undefined} />
       </section>
     </main>
   );

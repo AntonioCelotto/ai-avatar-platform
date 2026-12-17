@@ -18,8 +18,9 @@ function miaGreeting(mode) {
   return { role: "assistant", content: MIA_MODES[mode].welcome };
 }
 
-export default function CustomAssistant({ tenant, immersive = false, onPresentation, catalogContext, ethrasolToken, speechVideoRef, speechActivityRef }) {
+export default function CustomAssistant({ tenant, immersive = false, onPresentation, catalogContext, ethrasolToken, speechVideoRef, speechActivityRef, progressiveSpeech = false }) {
   const isMia = tenant.slug === MIA_PUBLIC_SLUG;
+  const managedPlayback = isMia || progressiveSpeech;
   const [miaMode, setMiaMode] = useState("casa");
   const [messages, setMessages] = useState(() => isMia ? [miaGreeting("casa")] : [{ role: "assistant", content: tenant.welcomeMessage }]);
   const [timerDeadline, setTimerDeadline] = useState(null);
@@ -142,7 +143,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
 
   function stopSpeech() {
     stoppedRef.current = true;
-    if (isMia) {
+    if (managedPlayback) {
       chatRequestRef.current?.abort();
       chatRequestRef.current = null;
       voiceRequestRef.current?.abort();
@@ -169,7 +170,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   function listenForStop() {
     if ((!immersive && !isMia) || !continuousRef.current || stopRecognitionRef.current) return;
     // Mobile browsers can interrupt media when speech recognition reopens the input.
-    if (isMia && window.matchMedia("(any-pointer: coarse)").matches) return;
+    if (managedPlayback && window.matchMedia("(any-pointer: coarse)").matches) return;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) return;
     const rec = new Recognition();
@@ -202,7 +203,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     speechVideoAbortRef.current = null;
   }
 
-  async function speakMiaWithBrowser(text, sequence, onAudioStart) {
+  async function speakManagedBrowser(text, sequence, onAudioStart) {
     const synth = window.speechSynthesis;
     const isCurrent = () => sequence === speechSequenceRef.current && !stoppedRef.current;
     const voice = synth.getVoices().find((item) => item.lang?.startsWith("it"));
@@ -262,8 +263,8 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       resetSpeechVideo();
       return;
     }
-    if (isMia) {
-      await speakMiaWithBrowser(cleanSpeech(text), sequence, onAudioStart);
+    if (managedPlayback) {
+      await speakManagedBrowser(cleanSpeech(text), sequence, onAudioStart);
       return;
     }
     if (speechVideoRef) {
@@ -333,17 +334,17 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     const clean = voiceText(text);
     if (!clean) return;
     if (tenant.voice === "browser" || String(tenant.voice).startsWith("browser")) {
-      if (!isMia || miaMode !== "casa") reveal();
+      if (isMia && miaMode !== "casa" || !managedPlayback) reveal();
       await speakWithBrowser(clean, sequence, reveal);
       return;
     }
     try {
       audioRef.current?.pause();
-      const voiceRequest = isMia ? new AbortController() : null;
+      const voiceRequest = managedPlayback ? new AbortController() : null;
       if (voiceRequest) voiceRequestRef.current = voiceRequest;
       const blob = preparedVoice ? await preparedVoice : await downloadVoice(clean, voiceRequest?.signal);
       if (!blob) throw new Error("Voce non disponibile");
-      const onset = isMia ? await speechOnset(blob) : 0;
+      const onset = managedPlayback ? await speechOnset(blob) : 0;
       const url = URL.createObjectURL(blob);
       if (voiceRequestRef.current === voiceRequest) voiceRequestRef.current = null;
       if (sequence !== speechSequenceRef.current || stoppedRef.current) { URL.revokeObjectURL(url); return; }
@@ -369,10 +370,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       };
       let finishPlayback;
       const playbackDone = new Promise((resolve) => { finishPlayback = resolve; });
-      if (isEmma || isMia) finishPlaybackRef.current = finishPlayback;
+      if (isEmma || managedPlayback) finishPlaybackRef.current = finishPlayback;
       audio.onended = finishPlayback;
       audio.onerror = finishPlayback;
-      if (isMia) {
+      if (managedPlayback) {
         audio.onwaiting = () => {
           cancelAnimationFrame(onsetFrame);
           speechActivityRef?.current?.("waiting");
@@ -390,7 +391,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         await audio.play();
         const completion = await playbackDone;
         if (sequence === speechSequenceRef.current) {
-          if (isMia && (completion?.type === "error" || completion === "paused") && !audio.ended) {
+          if (managedPlayback && (completion?.type === "error" || completion === "paused") && !audio.ended) {
             throw new Error("Playback interrupted");
           }
           speakingRef.current = false;
@@ -401,11 +402,11 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         cancelAnimationFrame(onsetFrame);
         if (finishPlaybackRef.current === finishPlayback) finishPlaybackRef.current = null;
         // Release the voice-stop session before Emma opens the next question's microphone.
-        if ((isEmma || isMia) && sequence === speechSequenceRef.current) releaseStopRecognition();
+        if ((isEmma || managedPlayback) && sequence === speechSequenceRef.current) releaseStopRecognition();
         signal?.removeEventListener("abort", finishPlayback);
         if (audio.onended === finishPlayback) {
           audio.onplaying = null;
-          if (isMia) audio.onwaiting = audio.onpause = null;
+          if (managedPlayback) audio.onwaiting = audio.onpause = null;
           audio.onended = null;
           audio.onerror = null;
         }
@@ -414,12 +415,12 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       }
     } catch {
       if (sequence !== speechSequenceRef.current || stoppedRef.current) return;
-      if (isMia) {
+      if (managedPlayback) {
         speakingRef.current = false;
         voiceRequestRef.current = null;
       }
       setSpeaking(false);
-      if (!isMia || miaMode !== "casa") reveal();
+      if (isMia && miaMode !== "casa" || !managedPlayback) reveal();
       await speakWithBrowser(clean, sequence, reveal);
     }
   }
@@ -500,7 +501,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     const markVoice = () => {
       if (!audioStarted) {
         audioStarted = true;
-        performance.mark("mia-first-word");
+        if (isMia) performance.mark("mia-first-word");
       }
       setPreparingVoice(false);
     };
@@ -517,7 +518,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json",...(ethrasolToken?{Authorization:`Bearer ${ethrasolToken}`}:{}) },
-        body: JSON.stringify({ slug: tenant.slug, messages: next.slice(-10).map(({ role, content }) => ({ role, content })), ...(isMia ? { mode: miaMode, progressive: true } : {}), ...(catalogContext ? {catalogContext} : {}) })
+        body: JSON.stringify({ slug: tenant.slug, messages: next.slice(-10).map(({ role, content }) => ({ role, content })), ...(isMia ? { mode: miaMode } : {}), ...(managedPlayback ? { progressive: true } : {}), ...(catalogContext ? {catalogContext} : {}) })
       });
       let data;
       if (response.ok && response.body && response.headers.get("content-type")?.includes(MIA_PROGRESSIVE_TYPE)) {
@@ -543,7 +544,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       if (data.presentation && onPresentation) onPresentation(data.presentation);
       const reply = data.reply || "Non ho trovato una risposta.";
       const message = { role: "assistant", content: reply, citations: data.citations, quote: data.quote };
-      if (isMia) {
+      if (managedPlayback) {
         setMessages((current) => [...current, message]);
         setLoading(false);
         const rest = reply.startsWith(openingText) ? reply.slice(openingText.length).trim() : reply;
@@ -684,7 +685,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     startRecognition();
   }
 
-  const canStop = speaking || (isMia && (loading || preparingVoice));
+  const canStop = speaking || (managedPlayback && (loading || preparingVoice));
   const microphoneLabel = canStop ? `Ferma ${tenant.assistantName}`
     : useRecording ? recording.phase === "recording" ? "Invia registrazione" : "Registra una domanda"
     : micEnabled ? "Disattiva ascolto continuo" : `Attiva ascolto continuo con ${tenant.assistantName}`;
@@ -761,7 +762,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
             <span className="voice-label">{canStop || micEnabled ? "Stop" : recording.phase === "recording" ? "Invia" : "Parla"}</span>
           </button>
           <input aria-label="Messaggio" onChange={(event) => setInput(event.target.value)} placeholder={tenant.inputPlaceholder} value={input} />
-          <button aria-label="Invia messaggio" className="send-button" disabled={loading || (isMia && (preparingVoice || speaking || recording.phase !== "idle")) || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
+          <button aria-label="Invia messaggio" className="send-button" disabled={loading || (managedPlayback && (preparingVoice || speaking || recording.phase !== "idle")) || !input.trim()} type="submit"><span aria-hidden="true">➜</span><span className="sr-only">Invia</span></button>
         </form>
         {whatsappUrl ? (
           <a aria-label={businessDraft ? "Apri WhatsApp con il riepilogo" : "Apri WhatsApp"} className="whatsapp-link" href={whatsappUrl} target="_blank" rel="noreferrer"><span className="whatsapp-icon" aria-hidden="true">W</span>WhatsApp</a>

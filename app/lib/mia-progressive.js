@@ -46,7 +46,17 @@ function firstSentence(text) {
   return "";
 }
 
-export function miaProgressiveReply(body, { business, onComplete }) {
+export function limitAvatarReply(reply, opening = "") {
+  const speechLimit = 380;
+  if (reply.length <= speechLimit) return reply;
+  const within = reply.slice(0, speechLimit);
+  const last = [...within.matchAll(/[.!?](?=\s|$)/g)].at(-1);
+  return last && (last.index > 80 || (opening && last.index + 1 >= opening.length))
+    ? within.slice(0, last.index + 1).trim()
+    : within.slice(0, within.lastIndexOf(" ")).trim().replace(/[,;:\s]+$/, "") + ".";
+}
+
+export function miaProgressiveReply(body, { business, limitReply = false, onComplete }) {
   const encoder = new TextEncoder();
   const stream = new TransformStream();
   const writer = stream.writable.getWriter();
@@ -72,7 +82,8 @@ export function miaProgressiveReply(body, { business, onComplete }) {
       }
       if (!completed) throw new Error("Risposta AI incompleta.");
       const result = business ? JSON.parse(raw) : { reply: raw };
-      const reply = cleanReply(result.reply);
+      const clean = cleanReply(result.reply);
+      const reply = limitReply ? limitAvatarReply(clean, opening) : clean;
       if (!reply) throw new Error("Risposta AI vuota.");
       const quote = cleanReply(result.quote).slice(0, 1250);
       onComplete(reply);

@@ -7,7 +7,9 @@ import { ethrasolResponse } from "../../lib/ethrasol-chat.js";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 import { miaCitations, miaInstructions, miaNeedsSearch } from "../../lib/mia-public-chat.js";
 import { MIA_QUOTE_FORMAT } from "../../lib/mia-quote.js";
-import { miaProgressiveReply } from "../../lib/mia-progressive.js";
+import { limitAvatarReply, miaProgressiveReply } from "../../lib/mia-progressive.js";
+
+import { usesProgressiveSpeech } from "../../lib/avatar-speech.js";
 
 export const maxDuration = 60;
 
@@ -87,7 +89,7 @@ export async function POST(request) {
   const cupContext = slug === DEMO_SLUG ? JSON.stringify({ services: demoCupQuery({action:"services"}), availability: demoCupQuery({action:"availability"}), directions: demoCupQuery({action:"directions"}), tickets: demoCupQuery({action:"ticket"}) }) : "";
   const wantsQuote = miaMode === "business" && payload.mode === "business";
   const miaWebSearch = miaMode === "casa" && miaNeedsSearch(latestQuestion, messages);
-  const progressive = Boolean(miaMode && payload.progressive === true && !miaWebSearch);
+  const progressive = Boolean(usesProgressiveSpeech(avatar) && payload.progressive === true && !miaWebSearch);
   const instructions = miaMode ? miaInstructions(miaMode, knowledge || String(avatar.notes || "").slice(0, 1200), miaWebSearch) : [
     `Sei ${String(avatar.spoken_avatar_name || avatar.avatar_name).slice(0, 50)}, assistente digitale di ${String(avatar.company_name).slice(0, 120)}.`,
     `Ruolo: ${String(avatar.personality?.role || "assistente digitale").slice(0, 500)}.`,
@@ -114,7 +116,7 @@ export async function POST(request) {
         ...(miaWebSearch ? { tools: [{ type: "web_search" }], max_tool_calls: 3 } : {})
       }) });
       if (!response.ok) return Response.json({ error: "Risposta AI non disponibile." }, { status: 502 });
-      if (progressive && response.body) return miaProgressiveReply(response.body, { business: wantsQuote, onComplete: recordUsage });
+      if (progressive && response.body) return miaProgressiveReply(response.body, { business: wantsQuote, limitReply: !miaMode, onComplete: recordUsage });
       data = await response.json();
     }
     const citations = miaMode === "casa" ? miaCitations(data) : [];
@@ -134,14 +136,7 @@ export async function POST(request) {
     const rawReply = citations.length
       ? cleanText.replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
       : cleanText;
-    const speechLimit = 380;
-    let reply = rawReply;
-    if (!miaMode && reply.length > speechLimit) {
-      const within = reply.slice(0, speechLimit);
-      const sentences = [...within.matchAll(/[.!?](?=\s|$)/g)];
-      const last = sentences.at(-1);
-      reply = last && last.index > 80 ? within.slice(0, last.index + 1).trim() : within.slice(0, within.lastIndexOf(" ")).trim().replace(/[,;:\s]+$/, "") + ".";
-    }
+    const reply = miaMode ? rawReply : limitAvatarReply(rawReply);
     if (!reply) return Response.json({ error: "Risposta AI vuota." }, { status: 502 });
     recordUsage(reply);
     return Response.json({ reply, ...(presentation ? {presentation} : {}), ...(citations.length ? { citations } : {}), ...(quote ? { quote } : {}) }, { headers: { "Cache-Control": "no-store" } });
