@@ -17,6 +17,7 @@ const MIA_N20_MEDIA = {
 export default function CustomAvatar({ slug, initialAvatar, initialImmersive = false, experienceMode = false, onPresentation, catalogContext, ethrasolToken }) {
   const [immersive, setImmersive] = useState(initialImmersive);
   const speechVideoRef = useRef(null);
+  const speechActivityRef = useRef(null);
   const [avatar, setAvatar] = useState(() => initialAvatar ? {
     slug: initialAvatar.slug,
     companyName: initialAvatar.company_name,
@@ -214,7 +215,7 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
         <AvatarInstall name={tenant.assistantName} />
         <div className="avatar-frame" aria-label={`Avatar ${tenant.spokenAssistantName}`}>
           {Boolean(tenant.avatarVideo || tenant.avatarIdleVideo)
-            ? <AvatarVideo label={`Avatar video ${tenant.spokenAssistantName}`} poster={tenant.avatarPoster} src={tenant.avatarVideo || tenant.avatarIdleVideo} idleSrc={tenant.avatarIdleVideo} speechVideoRef={synchronizedSpeechVideo} playOnlyWhenSpeaking={isMiaN20} />
+            ? <AvatarVideo label={`Avatar video ${tenant.spokenAssistantName}`} poster={tenant.avatarPoster} src={tenant.avatarVideo || tenant.avatarIdleVideo} idleSrc={tenant.avatarIdleVideo} speechVideoRef={synchronizedSpeechVideo} playOnlyWhenSpeaking={isMiaN20} speechActivityRef={isMiaN20 ? speechActivityRef : undefined} />
             : tenant.avatarPoster
               ? <img className="custom-avatar-image" alt={`Avatar ${tenant.spokenAssistantName}`} src={tenant.avatarPoster} />
               : <div className="custom-avatar-placeholder" aria-label="Immagine avatar non disponibile">{tenant.spokenAssistantName.slice(0, 1)}</div>}
@@ -226,7 +227,7 @@ export default function CustomAvatar({ slug, initialAvatar, initialImmersive = f
         </div>
       </section>
       <section className="assistant-workspace" aria-label={`Chat con ${tenant.assistantName}`}>
-        <CustomAssistant tenant={tenant} immersive={immersive} onPresentation={onPresentation} catalogContext={catalogContext} ethrasolToken={ethrasolToken} speechVideoRef={synchronizedSpeechVideo} />
+        <CustomAssistant tenant={tenant} immersive={immersive} onPresentation={onPresentation} catalogContext={catalogContext} ethrasolToken={ethrasolToken} speechVideoRef={synchronizedSpeechVideo} speechActivityRef={isMiaN20 ? speechActivityRef : undefined} />
       </section>
     </main>
   );

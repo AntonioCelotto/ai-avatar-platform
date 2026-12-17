@@ -1,4 +1,5 @@
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
+import { MIA_SERVER_SPEECH_LIMIT } from "../../lib/mia-speech.js";
 
 function cleanSpeechInput(input, limit = 420) {
   return String(input || "")
@@ -211,7 +212,9 @@ export async function POST(request) {
     return Response.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
   const tenantSlug = String(payload.tenantSlug || "").slice(0, 80);
-  const input = cleanSpeechInput(payload.text, tenantSlug === MIA_PUBLIC_SLUG ? 720 : 420);
+  const isMia = tenantSlug === MIA_PUBLIC_SLUG;
+  const input = cleanSpeechInput(payload.text, isMia ? MIA_SERVER_SPEECH_LIMIT + 1 : 420);
+  if (isMia && input.length > MIA_SERVER_SPEECH_LIMIT) return Response.json({ error: "Testo troppo lungo per una sola traccia audio." }, { status: 413 });
   const avatar = await getAvatarClientBySlug(tenantSlug).catch(() => null);
   if (!avatar?.id && LEGACY_TENANTS.has(tenantSlug)) {
     return generateSpeechResponse(input, tenantSlug);

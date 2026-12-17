@@ -108,10 +108,34 @@ function SmoothVideoLoop({ src, poster, label, active = true, style = {} }) {
   </div>;
 }
 
-export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", src = "/mia-avatar-video.mp4", speechVideoRef, playOnlyWhenSpeaking = false }) {
+export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", src = "/mia-avatar-video.mp4", speechVideoRef, playOnlyWhenSpeaking = false, speechActivityRef }) {
   const [speaking, setSpeaking] = useState(false);
   const [prepared, setPrepared] = useState(false);
   const talkingRef = useRef(null);
+  const idleRef = useRef(null);
+
+  useEffect(() => {
+    if (!speechActivityRef) return;
+    const talking = talkingRef.current;
+    const idle = idleRef.current;
+    if (!talking) return;
+    speechActivityRef.current = (phase) => {
+      if (phase === "playing") {
+        idle?.pause();
+        talking.play().catch(() => {});
+        setSpeaking(true);
+      } else {
+        talking.pause();
+        if (phase === "idle") {
+          try { talking.currentTime = 0; } catch {}
+          idle?.play().catch(() => {});
+          setSpeaking(false);
+        }
+      }
+    };
+    return () => { speechActivityRef.current = null; talking.pause(); };
+  }, [speechActivityRef, src, idleSrc]);
+
 
   useEffect(() => {
     if (!speechVideoRef) return;
@@ -158,6 +182,7 @@ export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", 
   }, [speechVideoRef, src]);
 
   useEffect(() => {
+    if (speechActivityRef) return;
     const sync = () => {
       const active = document.documentElement.dataset.miaAvatarState === "speaking";
       if (playOnlyWhenSpeaking && talkingRef.current) {
@@ -178,13 +203,13 @@ export function AvatarVideo({ label = "Avatar video Mia", poster, idleSrc = "", 
       observer.disconnect();
       window.removeEventListener("mia-avatar-state-change", sync);
     };
-  }, [playOnlyWhenSpeaking, src]);
+  }, [playOnlyWhenSpeaking, speechActivityRef, src]);
 
   const showTalking = speaking || prepared;
   const transition = speechVideoRef && showTalking ? "none" : "opacity 250ms ease";
   return <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
     {idleSrc
-      ? <video src={idleSrc} poster={poster} aria-label={`${label} in attesa`} autoPlay loop muted playsInline preload="auto" style={{ ...mediaStyle, position: "absolute", inset: 0, opacity: showTalking ? 0 : 1, transition, pointerEvents: "none" }} />
+      ? <video ref={idleRef} src={idleSrc} poster={poster} aria-label={`${label} in attesa`} autoPlay loop muted playsInline preload="auto" style={{ ...mediaStyle, position: "absolute", inset: 0, opacity: showTalking ? 0 : 1, transition, pointerEvents: "none" }} />
       : poster ? <img src={poster} alt={`${label} in attesa`} style={{ ...mediaStyle, position: "absolute", inset: 0, opacity: showTalking ? 0 : 1, transition, pointerEvents: "none" }} /> : null}
     <video ref={talkingRef} src={src} poster={poster} aria-label={label} autoPlay={!playOnlyWhenSpeaking} loop muted playsInline preload="auto" style={{ ...mediaStyle, position: "absolute", inset: 0, opacity: showTalking ? 1 : 0, transition, pointerEvents: "none" }} />
   </div>;

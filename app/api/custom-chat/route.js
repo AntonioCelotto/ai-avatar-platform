@@ -129,9 +129,9 @@ export async function POST(request) {
     const rawReply = citations.length
       ? cleanText.replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
       : cleanText;
-    const speechLimit = miaMode ? 680 : 380;
+    const speechLimit = 380;
     let reply = rawReply;
-    if (reply.length > speechLimit) {
+    if (!miaMode && reply.length > speechLimit) {
       const within = reply.slice(0, speechLimit);
       const sentences = [...within.matchAll(/[.!?](?=\s|$)/g)];
       const last = sentences.at(-1);
