@@ -92,6 +92,14 @@ export async function getAvatarKnowledgeText(clientId, question = "") {
   return (rows || []).slice(0, 12).map((row) => String(row.content || "").trim()).filter(Boolean).join("\n\n").slice(0, 14000);
 }
 
+export async function getEthrasolPortalKnowledge(clientId,question){
+ if(!isSupabaseConfigured()||!clientId)return '';
+ const rows=await supabaseFetch(`/rest/v1/avatar_client_knowledge_sources?client_id=eq.${encodeURIComponent(clientId)}&status=eq.active&select=title,content,metadata&order=updated_at.desc&limit=80`);
+ const approved=(rows||[]).filter(row=>row.metadata?.ethrasol_access==='portal'||String(row.title||'').startsWith('[ETHRASOL PORTALE] '));
+ if(!approved.length)return '';
+ return knowledgeContext(approved.map(row=>({...row,title:String(row.title||'').replace(/^\[ETHRASOL PORTALE\]\s*/,''),content:String(row.content||'').slice(0,16000)})),question).slice(0,7000);
+}
+
 export async function upsertAvatarClient(avatar) {
   const rows = await supabaseFetch("/rest/v1/avatar_clients?on_conflict=slug", {
     method: "POST",

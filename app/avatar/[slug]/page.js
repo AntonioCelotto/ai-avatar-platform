@@ -31,14 +31,17 @@ export default async function CustomAvatarPage({ params }) {
   let cloudAvatar = null;
   try {
     cloudAvatar = await getAvatarClientBySlug(slug);
-    if (cloudAvatar?.id && slug !== MIA_PUBLIC_SLUG && !isRestaurant(cloudAvatar)) cloudAvatar.website_knowledge = await getAvatarKnowledgeText(cloudAvatar.id);
+    if (cloudAvatar?.id && slug !== MIA_PUBLIC_SLUG && slug !== ETHRASOL_SLUG && !isRestaurant(cloudAvatar)) cloudAvatar.website_knowledge = await getAvatarKnowledgeText(cloudAvatar.id);
   } catch {}
   if (slug === MIA_PUBLIC_SLUG && cloudAvatar) {
     const { notes, website_knowledge, personality, ...publicAvatar } = cloudAvatar;
     cloudAvatar = publicAvatar;
   }
   if (isRestaurant(cloudAvatar)) redirect(`/mia-restaurant/totem.html?client=${encodeURIComponent(slug)}`);
-  if (slug === ETHRASOL_SLUG && cloudAvatar?.status === "active") return <EthrasolExperience slug={slug} initialAvatar={cloudAvatar} />;
+  if (slug === ETHRASOL_SLUG && cloudAvatar?.status === "active") {
+    const {notes,personality,website_knowledge,...publicAvatar}=cloudAvatar;
+    return <EthrasolExperience slug={slug} initialAvatar={publicAvatar} />;
+  }
   const isExperience = cloudAvatar?.features?.packageType === "experience";
   return <CustomAvatar slug={slug} initialAvatar={cloudAvatar} initialImmersive={isExperience} experienceMode={isExperience} />;
 }

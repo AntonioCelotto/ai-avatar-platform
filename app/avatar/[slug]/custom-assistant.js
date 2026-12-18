@@ -1,6 +1,7 @@
 "use client";
 
 import { ETHRASOL_SLUG } from '../../lib/ethrasol-catalog.js';
+import {esmeraldaSpeech} from '../../lib/esmeralda-speech.js';
 
 import { useEffect, useRef, useState } from "react";
 import CupDemoPanel from "./cup-demo-panel";
@@ -171,7 +172,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   }
 
   function listenForStop() {
-    if ((!immersive && !isMia) || !continuousRef.current || stopRecognitionRef.current) return;
+    if (isEsmeralda || (!immersive && !isMia) || !continuousRef.current || stopRecognitionRef.current) return;
     // Mobile browsers can interrupt media when speech recognition reopens the input.
     if (managedPlayback && window.matchMedia("(any-pointer: coarse)").matches) return;
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -567,7 +568,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         setPreparingVoice(false);
       } else if(isEsmeralda){
         setMessages(current=>[...current,message]);setLoading(false);loadingRef.current=false;
-        await speak(reply.replace(/\bCAT[-_][A-Z0-9._-]+\b/gi,''));
+        await speak(esmeraldaSpeech(reply));
       }else {
         await speak(reply, () => setMessages((current) => [...current, message]));
         setLoading(false);

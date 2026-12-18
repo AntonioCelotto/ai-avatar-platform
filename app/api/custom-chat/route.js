@@ -1,5 +1,5 @@
 import {portalScope,scopeInstructions} from '../../lib/ethrasol-scope.js';
-import { getAvatarClientBySlug, getAvatarKnowledgeText, insertUsageEvent, listUsageSummary } from "../../lib/supabase-server";
+import { getAvatarClientBySlug, getAvatarKnowledgeText, getEthrasolPortalKnowledge, insertUsageEvent, listUsageSummary } from "../../lib/supabase-server";
 import { enforceRateLimit, requestIp } from "../../lib/rate-limit";
 import { demoCupQuery, DEMO_SLUG } from "../../lib/cup-demo";
 import { ETHRASOL_SLUG } from "../../lib/ethrasol-catalog.js";
@@ -46,7 +46,9 @@ export async function POST(request) {
   }
   if (!process.env.OPENAI_API_KEY) return Response.json({ error: "Motore AI non configurato." }, { status: 503 });
   const miaMode = slug === MIA_PUBLIC_SLUG ? (payload.mode === "casa" ? "casa" : "business") : null;
-  const knowledge = miaMode === "casa" ? "" : await getAvatarKnowledgeText(avatar.id, latestQuestion).catch(() => "");
+  const knowledge = slug===ETHRASOL_SLUG
+    ? (verifiedPortalScope?await getEthrasolPortalKnowledge(avatar.id,latestQuestion).catch(()=> ''):'')
+    : miaMode==="casa"?"":await getAvatarKnowledgeText(avatar.id,latestQuestion).catch(()=>"");
   // CUP demo actions are explicit, confirmed, and isolated to Giulia.
   if (slug === DEMO_SLUG) {
     const q = latestQuestion.toLocaleLowerCase("it").trim();
@@ -114,7 +116,7 @@ export async function POST(request) {
     let data, presentation = null, quote = null;
     const recordUsage = (reply) => insertUsageEvent({ clientId: avatar.id, eventType: "chat", units: 1, metadata: { ip: requestIp(request), inputCharacters: messages.at(-1)?.content?.length || 0, outputCharacters: reply.length } }).catch(() => {});
     if (slug === ETHRASOL_SLUG) {
-      ({data, presentation} = await ethrasolResponse({messages,instructions:scopeInstructions(verifiedPortalScope),context:{...payload.catalogContext,portalScope:verifiedPortalScope}}));
+      ({data, presentation} = await ethrasolResponse({messages,instructions:scopeInstructions(verifiedPortalScope),knowledge,context:{...payload.catalogContext,portalScope:verifiedPortalScope}}));
     } else {
       const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", ...(progressive ? { signal: request.signal } : {}), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-5.2",
