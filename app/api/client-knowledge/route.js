@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import {knowledgeContext} from '../../lib/knowledge-context.js';
+import {ETHRASOL_SLUG} from '../../lib/ethrasol-catalog.js';
 import {isAdminRequest} from '../../lib/admin-auth';
 import {getClientSessionFromRequest} from '../../lib/client-auth';
 import {customerDb,canEdit,sameOrigin,safeClient,customerModules} from '../../lib/customer-store';
@@ -44,7 +45,7 @@ async function authorize(request,slug,write=false){
 export async function GET(request){try{
  const auth=await authorize(request,new URL(request.url).searchParams.get('client'));
  if(!auth)return Response.json({error:'Accesso non autorizzato.'},{status:403,headers});
- return Response.json({client:safeClient(auth.client),editable:auth.editable,...await readWorkspace(auth.client)},{headers});
+ return Response.json({client:safeClient(auth.client),editable:auth.editable,portalKnowledge:auth.client.slug===ETHRASOL_SLUG,...await readWorkspace(auth.client)},{headers});
  }catch{return Response.json({error:'Non riesco a leggere i contenuti. Riprova tra poco.'},{status:503,headers});}}
 export async function POST(request){
  if(!sameOrigin(request))return Response.json({error:'Origine non valida.'},{status:403,headers});
@@ -55,7 +56,7 @@ export async function POST(request){
  if(!auth)return Response.json({error:'Non hai il permesso di modificare questo avatar.'},{status:403,headers});
  const {client,actor}=auth;
  if(p.action==='save'){
- const draft=validateDraft(p.draft);
+ const draft=validateDraft(p.draft,{portalKnowledge:client.slug===ETHRASOL_SLUG});
  const w=await customerDb('rpc/a1_save_workspace',{method:'POST',body:JSON.stringify({p_client:client.id,p_revision:p.revision,p_fingerprint:p.fingerprint,p_draft:draft,p_actor:actor})});
  return Response.json({ok:true,revision:w.revision,fingerprint:w.base_fingerprint},{headers});
  }

@@ -7,14 +7,17 @@ import {customerDb} from './customer-store.js';
 import {restaurantUrl} from './restaurant-profile.js';
 
 export const sourceTypes=['pdf','word','excel','website','faq','text','api'];
-export function validateDraft(value){
+export function validateDraft(value,{portalKnowledge=false}={}){
  if(!Array.isArray(value)||value.length>50)throw new Error('Puoi gestire fino a 50 fonti.');
  const ids=new Set();
  const draft=value.map(s=>{if(typeof s?.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(s.id)||ids.has(s.id))throw new Error('Fonte non valida.');ids.add(s.id);
  const title=String(s.title||'').trim(),content=String(s.content||'').trim();
  if(!title||title.length>180||!content||content.length>45000||!sourceTypes.includes(s.type))throw new Error('Ogni fonte richiede titolo e testo leggibile (massimo 45.000 caratteri).');
  const url=String(s.url||'').slice(0,2000);if(url&&!/^https?:\/\//i.test(url))throw new Error('URL non valido.');
- const menu=s.metadata?.menu?validateMenu(s.metadata.menu):null;return {id:s.id,type:s.type,title,url,content:menu?menuText(menu):content,metadata:menu?{menu}:{}};});
+ const menu=s.metadata?.menu?validateMenu(s.metadata.menu):null;
+ const metadata=menu?{menu}:{};
+ if(portalKnowledge&&!menu&&s.metadata?.ethrasol_access==='portal')metadata.ethrasol_access='portal';
+ return {id:s.id,type:s.type,title,url,content:menu?menuText(menu):content,metadata};});
  if(JSON.stringify(draft).length>550000)throw new Error('La bozza supera il limite di contenuti. Riduci i documenti.');return draft;
 }
 export function validateMenu(value){
