@@ -22,6 +22,7 @@ function miaGreeting(mode) {
 
 export default function CustomAssistant({ tenant, immersive = false, onPresentation, catalogContext, ethrasolToken, speechVideoRef, speechActivityRef, progressiveSpeech = false }) {
   const isMia = tenant.slug === MIA_PUBLIC_SLUG;
+  const isEsmeralda=tenant.slug===ETHRASOL_SLUG;
   const managedPlayback = isMia || progressiveSpeech;
   const [miaMode, setMiaMode] = useState("casa");
   const [messages, setMessages] = useState(() => isMia ? [miaGreeting("casa")] : [{ role: "assistant", content: tenant.welcomeMessage }]);
@@ -462,7 +463,8 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
   async function send(content) {
     const original = String(content || "").trim();
     if (isMia ? miaStop.test(original) : /^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(original)) { stopSpeech(); setInput(""); return; }
-    if (!original || loadingRef.current || busyRef.current) return;
+    if (!original || loadingRef.current || (busyRef.current&&!isEsmeralda)) return;
+    if(isEsmeralda&&busyRef.current)stopSpeech();
     const clean = isMia && miaWake.test(original) ? original.replace(miaWake, "").trim() || "Ciao Mia" : original;
     const requestedMode = isMia && clean.match(/^(?:(?:passa|torna) (?:in|alla) )?modalità (casa|business)[.! ]*$/i)?.[1]?.toLowerCase();
     if (requestedMode) { switchMiaMode(requestedMode); setInput(""); return; }
@@ -563,7 +565,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
           await speak(remaining, markVoice, remaining === rest ? prepared : undefined);
         }
         setPreparingVoice(false);
-      } else {
+      } else if(isEsmeralda){
+        setMessages(current=>[...current,message]);setLoading(false);loadingRef.current=false;
+        await speak(reply.replace(/\bCAT[-_][A-Z0-9._-]+\b/gi,''));
+      }else {
         await speak(reply, () => setMessages((current) => [...current, message]));
         setLoading(false);
       }
@@ -736,7 +741,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       </div>}
       <CupDemoPanel tenant={tenant} messages={messages} immersive={immersive} />
       <PharmacyDemoPanel tenant={tenant} messages={messages} immersive={immersive} />
-      <div className="messages" ref={messageListRef} aria-live="polite">
+      <div className="messages" style={isEsmeralda?{minHeight:"clamp(170px,30vh,300px)",maxHeight:"45vh",overflowY:"auto"}:undefined} ref={messageListRef} aria-live="polite">
         <div className="message-list">
           {messages.map((message, index) => <div className={`message message--${message.role}`} key={`${message.role}-${index}`}>{message.content}
             {message.citations?.length > 0 && <span className="mia-answer-sources">Fonti {message.citations.map(({ url, title }) => (
