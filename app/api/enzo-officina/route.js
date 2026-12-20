@@ -24,8 +24,8 @@ export async function POST(request) {
   if (messages.at(-1)?.role !== "user") {
     return Response.json({ error: "Scrivi una domanda per Enzo." }, { status: 400 });
   }
-  const question = messages.at(-1).content.toLowerCase();
-  const asksForExactReference = /\b(?:esatt[oa]|precis[oa]|dimmi|dammi|fornisci|indicami|qual [eè]|quale|quanto)\b/.test(question)
+  const question = messages.at(-1).content.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+  const asksForExactReference = /\b(?:esatt[oa]|precis[oa]|dimmi|dammi|fornisci|indicami|qual e|quale|quanto)\b/.test(question)
     && /\b(?:piedinatura|pinout|coppia di serraggio)\b/.test(question);
   if (asksForExactReference) {
     return Response.json({
