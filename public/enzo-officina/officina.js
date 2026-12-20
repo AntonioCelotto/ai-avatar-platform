@@ -88,6 +88,8 @@ let request;
 let audioUrl;
 let recognition;
 let conversationActive = false;
+let questionRequest;
+let conversationHistory = [];
 let voicePending = false;
 let speaking = false;
 let primed = false;
@@ -209,21 +211,61 @@ async function speak() {
   }
 }
 
-function answer(text) {
-  clearVoice();
-  const input = text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const view =
-    /sistem|\bapi\b|colleg|integr/.test(input) ? "systems" :
-    /\blott|sched[ae]|document|qualita|revision|tracciab/.test(input) ? "document" :
-    /ricambi|disponib|magazzin|compatib|catalog|ordinare/.test(input) ? "parts" :
-    /soluzion|intervent|sostitu|verific|partiam|partire|ferm|risolv|controll|ripar|\bfar[eo]\b/.test(input) ? "proposal" :
-    /guast|diagnos|codici|p2002|p2453|spia|report|scanner|anomal/.test(input) ? "diagnosis" :
-    /commess|off.?(0?24)|veicol|auto|lavor[oi]|stato/.test(input) ? "job" : null;
-  if (view) render(view);
-  reply = view ? views[view].reply : "Posso aiutarti con la commessa demo. Chiedimi che cosa indica la scansione, quale verifica proporre, quale ricambio consultare oppure da dove arrivano i dati.";
-  byId("answer").textContent = reply;
+function showReply(text) {
+  reply = text;
+  byId("answer").textContent = text;
   control.disabled = false;
   speak();
+}
+
+async function answer(text) {
+  questionRequest?.abort();
+  questionRequest = null;
+  clearVoice();
+  const input = text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+    .trim().replace(/[.!?]+$/, "").replace(/^(?:apri|mostra|mostrami|fammi vedere)\s+/, "")
+    .replace(/^(?:la|il|i|lo|le|gli)\s+/, "");
+  const view =
+    /^(?:sistemi(?: collegati)?|integrazioni)$/.test(input) ? "systems" :
+    /^(?:scheda e lotto|lotto|documenti|documentazione)$/.test(input) ? "document" :
+    /^(?:ricambi|quali ricambi|magazzino|catalogo ricambi)$/.test(input) ? "parts" :
+    /^(?:intervento|proposta di verifica|verifiche)$/.test(input) ? "proposal" :
+    /^(?:diagnosi|report di scansione|scansione)$/.test(input) ? "diagnosis" :
+    /^(?:commessa(?: (?:demo|off[ -]?024|zero ventiquattro))?|off[ -]?024)$/.test(input) ? "job" : null;
+  if (view) {
+    render(view);
+    showReply(views[view].reply);
+    return;
+  }
+
+  const controller = new AbortController();
+  questionRequest = controller;
+  recognition?.abort();
+  control.disabled = true;
+  status.textContent = "Enzo sta valutando la domanda…";
+  byId("answer").textContent = "Sto valutando i dati che mi hai dato.";
+  const messages = [...conversationHistory, { role: "user", content: text.slice(0, 300) }];
+  try {
+    const response = await fetch("/api/enzo-officina", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(19000)]),
+      body: JSON.stringify({ messages })
+    });
+    if (!response.ok) throw new Error("Risposta tecnica non disponibile");
+    const data = await response.json();
+    if (controller.signal.aborted) return;
+    if (typeof data.reply !== "string" || !data.reply.trim()) throw new Error("Risposta tecnica vuota");
+    questionRequest = null;
+    conversationHistory = [...messages, { role: "assistant", content: data.reply }].slice(-8);
+    showReply(data.reply);
+  } catch {
+    if (controller.signal.aborted) return;
+    questionRequest = null;
+    reply = "";
+    byId("answer").textContent = "Al momento non riesco a rispondere alla domanda tecnica. Riprova o apri una scheda della commessa demo.";
+    startListening();
+  }
 }
 
 audio.addEventListener("playing", () => {
@@ -243,6 +285,8 @@ audio.addEventListener("error", () => {
 });
 
 controls.forEach(button => button.addEventListener("click", () => {
+  questionRequest?.abort();
+  questionRequest = null;
   clearVoice();
   render(button.dataset.view);
   reply = views[currentView].reply;
@@ -275,7 +319,7 @@ function stopConversation() {
 }
 
 function startListening() {
-  if (!conversationActive || recognition || voicePending || speaking) return;
+  if (!conversationActive || recognition || questionRequest || voicePending || speaking) return;
   const listener = new Recognition();
   recognition = listener;
   let transcript = "";
@@ -296,7 +340,7 @@ function startListening() {
   };
   listener.onend = () => {
     recognition = null;
-    if (!conversationActive || voicePending || speaking) return;
+    if (!conversationActive || questionRequest || voicePending || speaking) return;
     if (transcript) {
       byId("question").value = transcript;
       answer(transcript);
