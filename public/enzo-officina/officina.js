@@ -87,6 +87,7 @@ let reply = "";
 let request;
 let audioUrl;
 let recognition;
+let conversationActive = false;
 let voicePending = false;
 let speaking = false;
 let primed = false;
@@ -141,6 +142,12 @@ function rest() {
   status.textContent = "Enzo pronto";
 }
 
+function finishVoice(message) {
+  clearVoice();
+  if (message) status.textContent = message;
+  startListening();
+}
+
 function showSpeaking() {
   portrait.dataset.state = "speaking";
   talk.play().catch(() => {});
@@ -159,6 +166,7 @@ function primeAudio() {
 async function speak() {
   if (!reply) return;
   clearVoice();
+  recognition?.abort();
   const controller = new AbortController();
   request = controller;
   voicePending = true;
@@ -182,8 +190,7 @@ async function speak() {
   } catch {
     if (controller.signal.aborted) return;
     if (!window.speechSynthesis) {
-      clearVoice();
-      status.textContent = "Voce non disponibile. La risposta è visibile qui sotto.";
+      finishVoice("Voce non disponibile. La risposta è visibile qui sotto.");
       return;
     }
     const utterance = new SpeechSynthesisUtterance(spoken);
@@ -193,11 +200,10 @@ async function speak() {
       speaking = true;
       showSpeaking();
     };
-    utterance.onend = () => { if (!controller.signal.aborted) clearVoice(); };
+    utterance.onend = () => { if (!controller.signal.aborted) finishVoice(); };
     utterance.onerror = () => {
       if (controller.signal.aborted) return;
-      clearVoice();
-      status.textContent = "Voce non disponibile. La risposta è visibile qui sotto.";
+      finishVoice("Voce non disponibile. La risposta è visibile qui sotto.");
     };
     window.speechSynthesis.speak(utterance);
   }
@@ -230,11 +236,10 @@ audio.addEventListener("waiting", () => {
   portrait.dataset.state = "idle";
   talk.pause();
 });
-audio.addEventListener("ended", () => { if (audioUrl) clearVoice(); });
+audio.addEventListener("ended", () => { if (audioUrl) finishVoice(); });
 audio.addEventListener("error", () => {
   if (!speaking) return;
-  clearVoice();
-  status.textContent = "Audio interrotto. Puoi riascoltare la risposta.";
+  finishVoice("Audio interrotto. Puoi riascoltare la risposta.");
 });
 
 controls.forEach(button => button.addEventListener("click", () => {
@@ -243,6 +248,7 @@ controls.forEach(button => button.addEventListener("click", () => {
   reply = views[currentView].reply;
   byId("answer").textContent = reply;
   control.disabled = false;
+  startListening();
 }));
 
 byId("question-form").addEventListener("submit", event => {
@@ -255,32 +261,67 @@ byId("question-form").addEventListener("submit", event => {
 });
 
 control.addEventListener("click", () => {
-  if (voicePending || speaking) return clearVoice();
+  if (voicePending || speaking) return finishVoice();
   primeAudio();
   speak();
 });
 
-microphone.addEventListener("click", () => {
-  if (recognition) return recognition.stop();
-  clearVoice();
-  primeAudio();
+function stopConversation() {
+  conversationActive = false;
+  microphone.setAttribute("aria-pressed", "false");
+  microphone.textContent = "Parla con Enzo";
+  recognition?.abort();
+  if (status.textContent === "Ti ascolto…") status.textContent = "Enzo pronto";
+}
+
+function startListening() {
+  if (!conversationActive || recognition || voicePending || speaking) return;
   const listener = new Recognition();
   recognition = listener;
+  let transcript = "";
   listener.lang = "it-IT";
   listener.maxAlternatives = 1;
-  listener.onstart = () => { microphone.textContent = "Ferma ascolto"; status.textContent = "Ti ascolto…"; };
-  listener.onresult = event => {
-    const transcript = event.results[0][0].transcript;
-    byId("question").value = transcript;
-    answer(transcript);
+  listener.onstart = () => {
+    if (conversationActive && !voicePending) status.textContent = "Ti ascolto…";
   };
-  listener.onerror = () => { status.textContent = "Microfono non disponibile. Puoi scrivere la domanda."; };
+  listener.onresult = event => {
+    transcript = event.results[0][0].transcript.trim();
+  };
+  function unavailable() {
+    stopConversation();
+    status.textContent = "Microfono non disponibile. Puoi scrivere la domanda.";
+  }
+  listener.onerror = event => {
+    if (event.error !== "no-speech" && event.error !== "aborted") unavailable();
+  };
   listener.onend = () => {
     recognition = null;
-    microphone.textContent = "Parla con Enzo";
-    if (status.textContent === "Ti ascolto…") status.textContent = "Enzo pronto";
+    if (!conversationActive || voicePending || speaking) return;
+    if (transcript) {
+      byId("question").value = transcript;
+      answer(transcript);
+      return;
+    }
+    startListening();
   };
-  try { listener.start(); } catch { listener.onerror(); listener.onend(); }
+  try { listener.start(); } catch {
+    recognition = null;
+    unavailable();
+  }
+}
+
+microphone.addEventListener("click", () => {
+  if (conversationActive) return stopConversation();
+  clearVoice();
+  primeAudio();
+  conversationActive = true;
+  microphone.setAttribute("aria-pressed", "true");
+  microphone.textContent = "Ferma ascolto";
+  startListening();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && conversationActive) stopConversation();
 });
 
 byId("save").addEventListener("click", () => {

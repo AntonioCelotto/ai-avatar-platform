@@ -24,8 +24,8 @@ main { width: min(1220px, calc(100% - 32px)); margin: 0 auto; padding: 25px 0 42
 .intro .demo-note { color: #ffdc9b; font-size: .87rem; }
 .workspace { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 16px; margin-top: 20px; align-items: start; }
 .assistant, .workshop { min-width: 0; padding: clamp(12px, 2vw, 21px); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
-.portrait { position: relative; overflow: hidden; height: clamp(250px, 37vh, 360px); border-radius: 14px; background: #0c1929 url('/experience-hardware/totem-officina.webp') center 34% / cover; }
-.portrait video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
+.portrait { position: relative; overflow: hidden; height: clamp(250px, 37vh, 360px); border-radius: 14px; background: #0c1929 url('/experience-hardware/totem-officina.webp') center top / cover; }
+.portrait video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 #talk { opacity: 0; }
 .portrait[data-state="speaking"] #talk { opacity: 1; }
 .voice-status { margin: 8px 0 14px; min-height: 1.25rem; color: var(--muted); font-size: .85rem; }
