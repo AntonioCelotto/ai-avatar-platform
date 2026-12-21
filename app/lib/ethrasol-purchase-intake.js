@@ -9,6 +9,7 @@ export function purchaseRequirements(messages,previous={}){
   if(previous.brand==='AFORE')p.brand='AFORE';
   for(const key of ['supplyOnly','photovoltaic','excludeMounting','mountingSeparate','draftRequested','brandPreferenceKnown'])if(typeof previous[key]==='boolean')p[key]=previous[key];
   for(const [key,max] of [['clientName',120],['siteAddress',250]])if(typeof previous[key]==='string')p[key]=previous[key].trim().slice(0,max);
+  if(typeof previous.inverterModel==='string'&&/^AF[ -]?\d{1,2}K[ -]?[A-Z0-9-]{2,40}$/i.test(previous.inverterModel))p.inverterModel=previous.inverterModel.toUpperCase();
   if(p.brand==='AFORE')p.brandPreferenceKnown=true;
  }
  for(const item of messages){
@@ -24,6 +25,8 @@ export function purchaseRequirements(messages,previous={}){
   if(/\b(?:bozza|preventivo|distinta|computo)\b/i.test(text))p.draftRequested=true;
   if(/sola\s+fornitura|solo\s+(?:la\s+fornitura|(?:i\s+)?materiali)|acquist\w*\s+(?:i\s+)?materiali|senza\s+(?:la\s+)?posa|posa\s+esclusa/i.test(text))p.supplyOnly=true;
   if(/(?:includi|compresa|con)\s+(?:anche\s+)?(?:la\s+)?posa/i.test(text))p.supplyOnly=false;
+  const inverterModel=read(/\b(AF[ -]?\d{1,2}K[ -]?[A-Z0-9-]{2,40})\b/gi);
+  if(inverterModel)p.inverterModel=inverterModel.toUpperCase();
   if(/\bafore\b/i.test(text)){p.brand='AFORE';p.brandPreferenceKnown=true;}
   if(/nessuna preferenza|non ho preferenze|nessuna marca|qualsiasi (?:marca|brand)|(?:scegli|consiglia)(?:mi)?\s+tu/i.test(text)){p.brand='';p.brandPreferenceKnown=true;}
   if(/senza[^.\n]{0,40}struttur|escludi[^.\n]{0,40}struttur/i.test(text))p.excludeMounting=true;
@@ -51,7 +54,7 @@ export function purchaseIntake(messages,previous={}){
  if(!p.brandPreferenceKnown)return {reply:'Ho conservato potenza, rete, accumulo ed esclusioni. Hai una preferenza di marca per inverter e batteria, oppure nessuna preferenza?'};
  return {reply:'Preparo la distinta nel gestionale con i requisiti raccolti. I componenti e la compatibilità restano da verificare.',
   presentation:{type:'purchase_intake',parameters:{kwp:p.kwp,storage:p.storage,phase:p.phase,brand:p.brand||'',excludeMounting:p.excludeMounting===true,excludeInstallation:true,
-   ...(p.mountingSeparate?{mountingSeparate:true}:{}),...(p.clientName?{clientName:p.clientName}:{}),...(p.siteAddress?{siteAddress:p.siteAddress}:{})}}};
+   ...(p.inverterModel?{inverterModel:p.inverterModel}:{}),...(p.mountingSeparate?{mountingSeparate:true}:{}),...(p.clientName?{clientName:p.clientName}:{}),...(p.siteAddress?{siteAddress:p.siteAddress}:{})}}};
 }
 
 export function hasWorkingDraft(context){

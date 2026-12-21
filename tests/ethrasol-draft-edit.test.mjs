@@ -31,3 +31,37 @@ test('Draft editing tools are absent for a standalone page or a readonly request
   }});
  }
 });
+test('Catalog searches after a prepared edit cannot discard the saved draft changes or its PDF request',async()=>{
+ let round=0;
+ const result=await ethrasolResponse({messages:[{role:'user',content:'Correggi le quantità, verifica AFORE e prepara il PDF senza inviare'}],context,fetchImpl:async(url)=>{
+  if(!String(url).startsWith('https://api.openai.com'))return Response.json([]);
+  const calls=[
+   ['edit_draft',{changes:[{type:'quantity',row:1,quantity:10}],download_pdf:true}],
+   ['search_products',{query:'AFORE'}],
+   ['draft_document',{action:'save'}]
+  ];
+  const next=calls[round++];
+  return Response.json(next?{output:[{type:'function_call',name:next[0],call_id:'step'+round,arguments:JSON.stringify(next[1])}]}:{output_text:'Verifico l’esito del gestionale.'});
+ }});
+ assert.equal(result.presentation.type,'draft_change');
+ assert.equal(result.presentation.pdf,true);
+ assert.deepEqual(result.presentation.command.commands,[{type:'quantity',row:1,quantity:10}]);
+});
+test('A PDF operation survives catalog navigation and a later save cannot downgrade it',async()=>{
+ let round=0;
+ const result=await ethrasolResponse({messages:[{role:'user',content:'Prepara il PDF e verifica il catalogo'}],context,fetchImpl:async(url)=>{
+  if(!String(url).startsWith('https://api.openai.com'))return Response.json([]);
+  const calls=[['draft_document',{action:'pdf'}],['search_products',{query:'AFORE'}],['draft_document',{action:'save'}]];
+  const next=calls[round++];return Response.json(next?{output:[{type:'function_call',name:next[0],call_id:'step'+round,arguments:JSON.stringify(next[1])}]}:{output_text:'Verifico il PDF.'});
+ }});
+ assert.equal(result.presentation.type,'draft_action');assert.equal(result.presentation.action,'pdf');
+});
+test('A catalog product addition and a PDF requested together both reach the portal',async()=>{
+ const id='b0726cfc-e162-45df-bd35-8f9a01443f6e';let round=0;
+ const result=await ethrasolResponse({messages:[{role:'user',content:'Aggiungi questo inverter e scarica il PDF'}],context,fetchImpl:async(url)=>{
+  if(!String(url).startsWith('https://api.openai.com'))return Response.json([{id,name:'Inverter AFORE',active:true}]);
+  const calls=[['add_to_draft',{id,quantity:1}],['draft_document',{action:'pdf'}]];
+  const next=calls[round++];return Response.json(next?{output:[{type:'function_call',name:next[0],call_id:'step'+round,arguments:JSON.stringify(next[1])}]}:{output_text:'Verifico il salvataggio e il PDF.'});
+ }});
+ assert.equal(result.presentation.type,'draft_item');assert.equal(result.presentation.product.id,id);assert.equal(result.presentation.pdf,true);
+});

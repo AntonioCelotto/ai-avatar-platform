@@ -54,3 +54,12 @@ test('A model attempting to update a nonexistent row receives the actual error a
  }});
  assert.deepEqual(result.presentation.command.commands,[{type:'add',quantity:10,description:'Pannelli da verificare',unit:'pz'}]);
 });
+test('Reported AFORE AF-6K-ASL case retains the exact model, 15.36 kWh, full site and postcode across confirmation',()=>{
+ const memory=purchaseRequirements([user('Prepara preventivo: impianto fotovoltaico da 6 kWp monofase, inverter ibrido AFORE AF-6K-ASL, accumulo AFORE da 15,36 kWh. Sola fornitura. Indirizzo: Via Aleardi 44, 21013 Gallarate (VA).')]);
+ const result=purchaseIntake([user('Confermo, prepara la bozza senza inviarla.')],memory);
+ assert.equal(result.presentation.parameters.inverterModel,'AF-6K-ASL');
+ assert.equal(result.presentation.parameters.storage,15.36);
+ assert.equal(result.presentation.parameters.siteAddress,'Via Aleardi 44, 21013 Gallarate (VA)');
+ assert.equal(result.presentation.parameters.kwp,6);
+ assert.equal(result.presentation.parameters.clientName,undefined);
+});
