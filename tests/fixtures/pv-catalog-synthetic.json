@@ -1,0 +1,24 @@
+{
+  "origin": "Entirely fictional test data; not exported from any user database",
+  "products": [
+    {"id":"00000000-0000-4000-8000-000000000001","name":"Demo inverter Uno","brand":"Marca Alfa","subcategory":"Inverter Monofase Ibrido","description":"Inverter monofase 6 kW","active":true,"manufacturer_code":"DEMO-I1","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000002","name":"Demo inverter Due","brand":"Marca Beta","subcategory":"Inverter Monofase Ibrido","description":"Inverter monofase 6 kW","active":true,"manufacturer_code":"DEMO-I2","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000003","name":"Demo inverter Tre","brand":"Marca Gamma","subcategory":"Inverter Monofase Ibrido","description":"Inverter monofase 6 kW","active":true,"manufacturer_code":"DEMO-I3","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000004","name":"Demo inverter Trifase","brand":"Marca Delta","subcategory":"Inverter Trifase Ibrido","description":"Inverter trifase 6 kW","active":true,"manufacturer_code":"DEMO-I4","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000005","name":"Demo inverter Stringa","brand":"Marca Epsilon","subcategory":"Inverter Monofase On-grid","description":"Inverter monofase 6 kW","active":true,"manufacturer_code":"DEMO-I5","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000006","name":"Demo pompa di calore","brand":"Marca Zeta","subcategory":"Pompa di calore aria acqua inverter","description":"Pompa monofase 6 kW","active":true,"manufacturer_code":"DEMO-T1","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000007","name":"Demo modulo fotovoltaico 600 W","brand":"Marca Solare","subcategory":"Modulo fotovoltaico","description":"Modulo fotovoltaico 600 W","active":true,"manufacturer_code":"DEMO-P1","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000008","name":"Demo batteria 5.12 kWh","brand":"Marca Alfa","subcategory":"Batteria Bassa Tensione","description":"Capacita nominale: 5,12 kWh","active":true,"manufacturer_code":"DEMO-B1","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000009","name":"Demo control 5KW-C0","brand":"Marca Beta","subcategory":"Batteria","description":"Controllore BMS Batteria","active":true,"manufacturer_code":"DEMO-C1","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000010","name":"Demo modulo 5KW-E0","brand":"Marca Beta","subcategory":"Batteria","description":"Modulo batteria senza capacita documentata","active":true,"manufacturer_code":"DEMO-B2","quote_only":true},
+    {"id":"00000000-0000-4000-8000-000000000011","name":"Demo batteria 24 kWh","brand":"Marca Gamma","subcategory":"Batteria Alta Tensione","description":"Capacita nominale: 20 kWh","active":true,"manufacturer_code":"DEMO-B3","quote_only":true}
+  ],
+  "specs": [],
+  "suppliers": [
+    {"product_id":"00000000-0000-4000-8000-000000000001","supplier_name":"Fornitore Demo Uno","availability":"unknown","format":"unknown"},
+    {"product_id":"00000000-0000-4000-8000-000000000002","supplier_name":"Fornitore Demo Uno","availability":"unknown","format":"unknown"},
+    {"product_id":"00000000-0000-4000-8000-000000000003","supplier_name":"Fornitore Demo Due","availability":"unknown","format":"unknown"},
+    {"product_id":"00000000-0000-4000-8000-000000000008","supplier_name":"Fornitore Demo Due","availability":"unknown","format":"unknown"}
+  ],
+  "relations": []
+}

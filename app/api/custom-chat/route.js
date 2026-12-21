@@ -116,7 +116,7 @@ export async function POST(request) {
     let data, presentation = null, quote = null;
     const recordUsage = (reply) => insertUsageEvent({ clientId: avatar.id, eventType: "chat", units: 1, metadata: { ip: requestIp(request), inputCharacters: messages.at(-1)?.content?.length || 0, outputCharacters: reply.length } }).catch(() => {});
     if (slug === ETHRASOL_SLUG) {
-      ({data, presentation} = await ethrasolResponse({messages,instructions:scopeInstructions(verifiedPortalScope),knowledge,context:{...payload.catalogContext,portalScope:verifiedPortalScope,purchaseRequirements:purchaseRequirements(messages,payload.purchaseContext)}}));
+      ({data, presentation} = await ethrasolResponse({messages,catalogSession:verifiedPortalScope?request.headers.get('authorization'):null,instructions:scopeInstructions(verifiedPortalScope),knowledge,context:{...payload.catalogContext,portalScope:verifiedPortalScope,purchaseRequirements:purchaseRequirements(messages,payload.purchaseContext)}}));
     } else {
       const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", ...(progressive ? { signal: request.signal } : {}), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-5.2",
