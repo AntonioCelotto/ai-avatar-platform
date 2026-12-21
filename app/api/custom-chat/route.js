@@ -5,7 +5,7 @@ import { demoCupQuery, DEMO_SLUG } from "../../lib/cup-demo";
 import { ETHRASOL_SLUG } from "../../lib/ethrasol-catalog.js";
 import { ethrasolResponse } from "../../lib/ethrasol-chat.js";
 import { proposeEthrasolDraftCommand } from "../../lib/ethrasol-draft-command.js";
-import { purchaseIntake, purchaseRequirements } from "../../lib/ethrasol-purchase-intake.js";
+import { purchaseIntake, purchaseRequirements, hasWorkingDraft } from "../../lib/ethrasol-purchase-intake.js";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 import { miaCitations, miaInstructions, miaNeedsSearch } from "../../lib/mia-public-chat.js";
 import { MIA_QUOTE_FORMAT } from "../../lib/mia-quote.js";
@@ -37,12 +37,12 @@ export async function POST(request) {
   }
   const latestQuestion = [...messages].reverse().find((item) => item.role === "user")?.content || "";
   if (slug === ETHRASOL_SLUG) {
-    const proposal = proposeEthrasolDraftCommand(latestQuestion,verifiedPortalScope?payload.catalogContext:null);
-    if (proposal) return Response.json(proposal,{headers:{'Cache-Control':'no-store'}});
-    if (verifiedPortalScope&&payload.catalogContext?.embedded&&payload.catalogContext?.purchaseIntake===true&&!(payload.catalogContext?.draftItems?.length||payload.catalogContext?.draftFiles?.length)) {
+    if (verifiedPortalScope&&payload.catalogContext?.embedded&&payload.catalogContext?.purchaseIntake===true&&!hasWorkingDraft(payload.catalogContext)) {
       const intake=purchaseIntake(messages,payload.purchaseContext);
       if(intake)return Response.json(intake,{headers:{'Cache-Control':'no-store'}});
     }
+    const proposal = proposeEthrasolDraftCommand(latestQuestion,verifiedPortalScope?payload.catalogContext:null);
+    if (proposal) return Response.json(proposal,{headers:{'Cache-Control':'no-store'}});
   }
   if (!process.env.OPENAI_API_KEY) return Response.json({ error: "Motore AI non configurato." }, { status: 503 });
   const miaMode = slug === MIA_PUBLIC_SLUG ? (payload.mode === "casa" ? "casa" : "business") : null;
