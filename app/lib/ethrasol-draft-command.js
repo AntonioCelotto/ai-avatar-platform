@@ -3,6 +3,12 @@ const quantity = value => Number(value.replace(',', '.'));
 
 export function readEthrasolDraftCommand(question) {
   const text = String(question||'').trim();
+  if(/^(?:salva|salvare|salvami)(?:\s+la)?\s+bozza[.!]?$/i.test(text))return {type:'action',action:'save'};
+  if(/^(?:genera|crea|scarica|prepara|fammi)(?:\s+il|\s+un)?\s+pdf(?:\s+preliminare)?(?:\s+senza prezzi)?[.!]?$/i.test(text))return {type:'action',action:'pdf'};
+  const field=text.match(/^(?:imposta|modifica|aggiorna|scrivi|compila)\s+(?:la\s+|le\s+)?(descrizione|note)\s+(?:della\s+)?riga\s+(\d{1,2})\s*[:–-]\s*(.*)$/is);
+  if(field){const type=field[1].toLowerCase()==='note'?'notes':'description';return {type,row:Number(field[2]),[type]:field[3].trim()};}
+  const unknown=text.match(/^(?:aggiungi|inserisci)\s+(?:una\s+)?(?:voce\s+libera\s+)?(?:con\s+)?quantit[aà]\s+da\s+(?:definire|verificare)\s*[:–-]\s*(.+)$/is);
+  if(unknown)return {type:'add',quantity:null,unit:'pz',description:unknown[1].trim()};
   const matchQuantity = text.match(/^(?:modifica|imposta|cambia|porta)(?:\s+la)?\s+(?:quantit[aà]\s+(?:della\s+)?)?riga\s+(\d{1,2})\s+(?:a\s+|quantit[aà]\s+)(\d+(?:[.,]\d{1,3})?)(?:\s+(?:pz|pezzi?))?[.!]?$/i);
   if (matchQuantity) return {type:'quantity',row:Number(matchQuantity[1]),quantity:quantity(matchQuantity[2])};
   const matchRemove = text.match(/^(?:rimuovi|elimina|togli|cancella)(?:\s+la)?\s+riga\s+(\d{1,2})[.!]?$/i);
@@ -22,16 +28,16 @@ export function proposeEthrasolDraftCommand(question, context) {
   if (context.draftEditable !== true)
     return {reply:'La richiesta è già registrata. Apri una nuova bozza per preparare altre modifiche.'};
   const count = Array.isArray(context.draftItems) ? Math.min(context.draftItems.length,40) : 0;
-  if (['remove','quantity'].includes(command.type) && (command.row < 1 || command.row > count))
+  if (['remove','quantity','description','notes'].includes(command.type) && (command.row < 1 || command.row > count))
     return {reply:'Quella riga non è presente nella bozza. Apri il computo per leggere i numeri delle righe.'};
   if (command.type === 'add' && (count >= 40 || !command.description || command.description.length > 1000))
     return {reply:'Controlla la descrizione della voce e il limite di 40 righe della bozza.'};
   if (command.type==='summary'&&(!command.summary||command.summary.length>1800))
     return {reply:'Scrivi un riepilogo di massimo 1800 caratteri.'};
-  if (['add','quantity'].includes(command.type) && (!Number.isFinite(command.quantity) || command.quantity <= 0 || command.quantity > 1000000))
+  if (['add','quantity'].includes(command.type) && command.quantity!==null&&(!Number.isFinite(command.quantity) || command.quantity <= 0 || command.quantity > 1000000))
     return {reply:'La quantità deve essere maggiore di zero e non può superare un milione.'};
   return {
-    reply:'Ho preparato la modifica. Controllala e confermala nella bozza della richiesta.',
-    presentation:{type:'draft_change',revision:context.draftRevision,command}
+    reply:'Applico la richiesta alla bozza aperta e verifico il risultato nel gestionale.',
+    presentation:command.type==='action'?{type:'draft_action',revision:context.draftRevision,action:command.action}:{type:'draft_change',revision:context.draftRevision,command}
   };
 }

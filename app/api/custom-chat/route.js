@@ -39,7 +39,7 @@ export async function POST(request) {
   if (slug === ETHRASOL_SLUG) {
     const proposal = proposeEthrasolDraftCommand(latestQuestion,verifiedPortalScope?payload.catalogContext:null);
     if (proposal) return Response.json(proposal,{headers:{'Cache-Control':'no-store'}});
-    if (verifiedPortalScope&&payload.catalogContext?.embedded&&payload.catalogContext?.purchaseIntake===true) {
+    if (verifiedPortalScope&&payload.catalogContext?.embedded&&payload.catalogContext?.purchaseIntake===true&&!(payload.catalogContext?.draftItems?.length||payload.catalogContext?.draftFiles?.length)) {
       const intake=purchaseIntake(messages,payload.purchaseContext);
       if(intake)return Response.json(intake,{headers:{'Cache-Control':'no-store'}});
     }
