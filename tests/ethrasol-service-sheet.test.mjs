@@ -25,3 +25,8 @@ test('oversize and empty input fail explicitly; historical POD and attestation g
  const m={groups:[...model.groups,{title:'Dati della fornitura e POD',fields:[{id:'pod',label:'Consumo',kind:'text'}]}]};
  assert.ok(!sheetInput({blocks},m).fields.some(f=>['signed','pod'].includes(f.id)));
 });
+
+test('a municipality alone must not populate the street address field',()=>{
+ const input=sheetInput({blocks:[{text:'Sito a Comune Esempio (XX).'}]},model);
+ assert.deepEqual(verifiedSheetResult({suggestions:[{fieldId:'site',value:'Comune Esempio (XX)',blockId:0,quote:'Sito a Comune Esempio (XX).'}]},input).suggestions,[]);
+});
