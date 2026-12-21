@@ -44,7 +44,7 @@ export default function EthrasolExperience({slug,initialAvatar,embedded=false}) 
       if(event.data?.type==="ETHRASOL_AUTH_CONTEXT"&&typeof event.data.token==='string'&&/^[A-Za-z0-9_.-]{40,8000}$/.test(event.data.token)){setEthrasolToken(event.data.token);setNetworkId(event.data.networkId||null);}
       if(event.data?.type==="ETHRASOL_PURCHASE_READY")setPurchaseIntake(true);
       if(event.data?.type==="ETHRASOL_DRAFT_CONTEXT"&&Array.isArray(event.data.items)){
-        setDraftContext({items:event.data.items.slice(0,40),revision:event.data.revision,editable:event.data.editable===true});
+        setDraftContext({items:event.data.items.slice(0,40),revision:event.data.revision,editable:event.data.editable===true,title:String(event.data.title||'').slice(0,200),summary:String(event.data.summary||'').slice(0,10000),files:Array.isArray(event.data.files)?event.data.files.slice(0,3):[]});
       }
     };
     window.addEventListener("message",receive);
@@ -57,7 +57,7 @@ export default function EthrasolExperience({slug,initialAvatar,embedded=false}) 
     if(!hostOrigin)return Promise.resolve({reply:'Apri Esmeralda nel gestionale ETHRASOL per preparare la bozza.'});
     return new Promise(resolve=>{
       const requestId=crypto.randomUUID();
-      const timer=setTimeout(()=>{pendingActions.current.delete(requestId);resolve({reply:'Non ho ricevuto conferma dal gestionale. Controlla la bozza prima di ripetere l’operazione.'});},15000);
+      const timer=setTimeout(()=>{pendingActions.current.delete(requestId);resolve({reply:'Non ho ricevuto conferma dal gestionale. Controlla la bozza prima di ripetere l’operazione.'});},45000);
       pendingActions.current.set(requestId,{resolve,timer});hostAction(type,{...values,requestId});
     });
   }
@@ -89,8 +89,10 @@ export default function EthrasolExperience({slug,initialAvatar,embedded=false}) 
       return {reply:'Il collegamento ad Acquisti e prodotti non è pronto. Riapri Esmeralda dal gestionale.'};
     }
     if(data.type==="draft_change"){
-      if(hostOrigin)hostAction("ESMERALDA_DRAFT_CHANGE",{revision:data.revision,command:data.command});
-      return;
+      return confirmedHostAction("ESMERALDA_DRAFT_CHANGE",{revision:data.revision,command:data.command,pdf:data.pdf===true});
+    }
+    if(data.type==="draft_action"){
+      return confirmedHostAction("ESMERALDA_DRAFT_ACTION",{revision:data.revision,action:data.action});
     }
     generation.current++;
     setLoading(false);setError("");
@@ -110,7 +112,7 @@ export default function EthrasolExperience({slug,initialAvatar,embedded=false}) 
     {!embedded&&<header className={styles.header}><a href={ETHRASOL_URL} target="_blank" rel="noreferrer" className={styles.brand}>ETHRASOL<span>Entra nel nuovo sole</span></a><span className={styles.headerLabel}>Esmeralda · La tua assistente digitale</span><a href={ETHRASOL_URL} target="_blank" rel="noreferrer" className={styles.portalLink}>Accedi al gestionale ↗</a></header>}
     <div className={styles.layout}>
       <div className={`ethra-avatar-column ${styles.avatarColumn}`}>
-        <CustomAvatar slug={slug} initialAvatar={{...initialAvatar,suggestions:["Mostrami i pannelli fotovoltaici","Cerco una batteria","Come richiedo un preventivo?"]}} experienceMode initialImmersive={false} onPresentation={present} ethrasolToken={ethrasolToken} catalogContext={{networkId,productIds:products.map(p=>p.id),selectedId:selected?.id || "",embedded:Boolean(hostOrigin),draftItems,draftRevision:draftContext.revision,draftEditable:draftContext.editable,purchaseIntake}} />
+        <CustomAvatar slug={slug} initialAvatar={{...initialAvatar,suggestions:["Mostrami i pannelli fotovoltaici","Cerco una batteria","Come richiedo un preventivo?"]}} experienceMode initialImmersive={false} onPresentation={present} ethrasolToken={ethrasolToken} catalogContext={{networkId,productIds:products.map(p=>p.id),selectedId:selected?.id || "",embedded:Boolean(hostOrigin),draftItems,draftTitle:draftContext.title,draftSummary:draftContext.summary,draftFiles:draftContext.files,draftRevision:draftContext.revision,draftEditable:draftContext.editable,purchaseIntake}} />
       </div>
       <section className={styles.panel} ref={panelRef} aria-label="Informazioni e prodotti Ethrasol" aria-busy={loading}>
         <nav className={styles.tabs} aria-label="Sezioni"><button aria-pressed={section==="products"} onClick={()=>{setSection("products");setSelected(null);}}>Prodotti</button><button aria-pressed={section==="quote"} onClick={()=>{setSection("quote");setSelected(null);}}>Preventivi</button><button aria-pressed={section==="portal"} onClick={()=>{setSection("portal");setSelected(null);}}>Il gestionale</button><button aria-pressed={section==="avatarone"} onClick={()=>{setSection("avatarone");setSelected(null);}}>AvatarOne</button></nav>
