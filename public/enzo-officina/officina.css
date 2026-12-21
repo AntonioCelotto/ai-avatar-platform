@@ -58,6 +58,14 @@ dd { margin: 3px 0 0; color: var(--muted); line-height: 1.4; }
   .workspace { grid-template-columns: 1fr; }
   .portrait { height: min(300px, 70vw); }
 }
+@media (min-width: 600px) and (max-width: 1180px),
+       (min-width: 600px) and (max-width: 1400px) and (pointer: coarse) {
+  .portrait {
+    width: min(100%, 460px);
+    height: clamp(350px, 48dvh, 520px);
+    margin-inline: auto;
+  }
+}
 @media (max-width: 440px) {
   .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
