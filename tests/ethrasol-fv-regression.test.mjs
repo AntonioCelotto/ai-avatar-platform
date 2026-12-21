@@ -24,6 +24,11 @@ test('A placeholder row does not block creation; a real draft or analyzed attach
  assert.equal(hasWorkingDraft({draftItems:[{description:'Pannelli',quantity:1}]}),true);
  assert.equal(hasWorkingDraft({draftItems:[],draftFiles:[{name:'progetto.pdf'}]}),true);
 });
+test('No brand preference is not mistaken for cancellation',()=>{
+ const memory=purchaseRequirements([initial]);
+ assert.equal(purchaseIntake([user('Non ho preferenze, procedi')],memory).presentation.type,'purchase_intake');
+ assert.equal(purchaseIntake([user('Non voglio creare la bozza')],memory),null);
+});
 test('Empty and zero-index row edits are rejected before reaching the host; sequential additions are supported',()=>{
  assert.throws(()=>prepareDraftEdits([{type:'quantity',row:1,quantity:10}],[]),/bozza è vuota/);
  assert.throws(()=>prepareDraftEdits([{type:'notes',row:0,text:'nota'}],[{}]),/da 1 a 1/);

@@ -40,7 +40,7 @@ export function purchaseIntake(messages,previous={}){
  const p=purchaseRequirements(messages,previous);
  const last=messages.filter(item=>item.role==='user').at(-1)?.content||'';
  if(!p.supplyOnly||!p.photovoltaic)return null;
- if(/\b(?:non|no)\b.{0,20}(?:salvare|salva|creare|crea|procedere|procedi)/i.test(last))return null;
+ if(/\bnon\s+(?:(?:devi|voglio|bisogna)\s+)?(?:salvare|salva|creare|crea|procedere|procedi)\b/i.test(last))return null;
  if(!/(?:fornitura|acquist|materiali|monofase|trifase|afore|preferenz|\bkw(?:p|h)?\b|chilowatt|distinta|bozza|computo|preventivo|procedi|conferm[oa]|prepara|salva)/i.test(last))return null;
  if(!p.kwp||!p.storage){
   if(!p.draftRequested)return null;
