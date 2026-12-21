@@ -62,9 +62,11 @@ dd { margin: 3px 0 0; color: var(--muted); line-height: 1.4; }
        (min-width: 600px) and (max-width: 1400px) and (pointer: coarse) {
   .portrait {
     width: min(100%, 460px);
-    height: clamp(350px, 48dvh, 520px);
+    height: auto;
+    aspect-ratio: 17 / 23;
     margin-inline: auto;
   }
+  .portrait video { object-fit: contain; object-position: center; }
 }
 @media (max-width: 440px) {
   .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
