@@ -5,7 +5,7 @@ import { demoCupQuery, DEMO_SLUG } from "../../lib/cup-demo";
 import { ETHRASOL_SLUG } from "../../lib/ethrasol-catalog.js";
 import { ethrasolResponse } from "../../lib/ethrasol-chat.js";
 import { proposeEthrasolDraftCommand } from "../../lib/ethrasol-draft-command.js";
-import { purchaseIntake } from "../../lib/ethrasol-purchase-intake.js";
+import { purchaseIntake, purchaseRequirements } from "../../lib/ethrasol-purchase-intake.js";
 import { MIA_PUBLIC_SLUG } from "../../lib/mia-public.js";
 import { miaCitations, miaInstructions, miaNeedsSearch } from "../../lib/mia-public-chat.js";
 import { MIA_QUOTE_FORMAT } from "../../lib/mia-quote.js";
@@ -28,7 +28,7 @@ export async function POST(request) {
   const usage = await listUsageSummary(avatar.id).catch(() => ({}));
   if (Number(usage.chat || 0) >= Number(avatar.monthly_chat_limit || 1000)) return Response.json({ error: "Limite mensile conversazioni raggiunto." }, { status: 429 });
   const messages = Array.isArray(payload.messages)
-    ? payload.messages.filter((item) => item && ["user", "assistant"].includes(item.role)).slice(-10).map((item) => ({ role: item.role, content: String(item.content || "").slice(0, 1800) }))
+    ? payload.messages.filter((item) => item && ["user", "assistant"].includes(item.role)).slice(slug===ETHRASOL_SLUG?-40:-10).map((item) => ({ role: item.role, content: String(item.content || "").slice(0, 1800) }))
     : [];
   if (!messages.some((item) => item.role === "user" && item.content.trim())) return Response.json({ error: "Messaggio mancante." }, { status: 400 });
   let verifiedPortalScope=null;
@@ -40,7 +40,7 @@ export async function POST(request) {
     const proposal = proposeEthrasolDraftCommand(latestQuestion,verifiedPortalScope?payload.catalogContext:null);
     if (proposal) return Response.json(proposal,{headers:{'Cache-Control':'no-store'}});
     if (verifiedPortalScope&&payload.catalogContext?.embedded&&payload.catalogContext?.purchaseIntake===true) {
-      const intake=purchaseIntake(messages);
+      const intake=purchaseIntake(messages,payload.purchaseContext);
       if(intake)return Response.json(intake,{headers:{'Cache-Control':'no-store'}});
     }
   }
@@ -116,7 +116,7 @@ export async function POST(request) {
     let data, presentation = null, quote = null;
     const recordUsage = (reply) => insertUsageEvent({ clientId: avatar.id, eventType: "chat", units: 1, metadata: { ip: requestIp(request), inputCharacters: messages.at(-1)?.content?.length || 0, outputCharacters: reply.length } }).catch(() => {});
     if (slug === ETHRASOL_SLUG) {
-      ({data, presentation} = await ethrasolResponse({messages,instructions:scopeInstructions(verifiedPortalScope),knowledge,context:{...payload.catalogContext,portalScope:verifiedPortalScope}}));
+      ({data, presentation} = await ethrasolResponse({messages,instructions:scopeInstructions(verifiedPortalScope),knowledge,context:{...payload.catalogContext,portalScope:verifiedPortalScope,purchaseRequirements:purchaseRequirements(messages,payload.purchaseContext)}}));
     } else {
       const response = await fetch("https://api.openai.com/v1/responses", { method: "POST", ...(progressive ? { signal: request.signal } : {}), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-5.2",

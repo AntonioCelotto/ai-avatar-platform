@@ -28,10 +28,16 @@ export default function EthrasolExperience({slug,initialAvatar,embedded=false}) 
   const [resultLabel,setResultLabel] = useState("Una selezione dal catalogo");
   const generation = useRef(0);
   const panelRef = useRef(null);
+  const pendingActions=useRef(new Map());
   useEffect(()=>{
     if(!embedded)return;
     const receive=event=>{
       if(event.source!==window.parent||!["https://ethrasol.it","https://www.ethrasol.it"].includes(event.origin))return;
+      if(["ETHRASOL_HOST_READY","ETHRASOL_AUTH_CONTEXT","ETHRASOL_DRAFT_CONTEXT"].includes(event.data?.type))setHostOrigin(event.origin);
+      if(event.data?.type==='ETHRASOL_ACTION_RESULT'){
+        const pending=pendingActions.current.get(event.data.requestId);
+        if(pending){clearTimeout(pending.timer);pendingActions.current.delete(event.data.requestId);pending.resolve({ok:event.data.ok===true,reply:event.data.ok?event.data.message:'Non ho completato la bozza: '+String(event.data.error||'operazione non riuscita').slice(0,250)});}
+      }
       if(event.data?.type==="ETHRASOL_HOST_READY"){
         setHostOrigin(event.origin);window.parent.postMessage({type:"ESMERALDA_READY"},event.origin);
       }
@@ -41,9 +47,20 @@ export default function EthrasolExperience({slug,initialAvatar,embedded=false}) 
         setDraftContext({items:event.data.items.slice(0,40),revision:event.data.revision,editable:event.data.editable===true});
       }
     };
-    window.addEventListener("message",receive);return()=>window.removeEventListener("message",receive);
+    window.addEventListener("message",receive);
+    // The host load event can precede hydration: announce readiness from both sides.
+    for(const origin of ["https://ethrasol.it","https://www.ethrasol.it"])window.parent.postMessage({type:"ESMERALDA_READY"},origin);
+    return()=>{window.removeEventListener("message",receive);for(const pending of pendingActions.current.values()){clearTimeout(pending.timer);pending.resolve({reply:'Collegamento al gestionale interrotto. Riapri Esmeralda.'});}pendingActions.current.clear();};
   },[embedded]);
   function hostAction(type,values={}){if(hostOrigin)window.parent.postMessage({type,...values},hostOrigin);}
+  function confirmedHostAction(type,values={}){
+    if(!hostOrigin)return Promise.resolve({reply:'Apri Esmeralda nel gestionale ETHRASOL per preparare la bozza.'});
+    return new Promise(resolve=>{
+      const requestId=crypto.randomUUID();
+      const timer=setTimeout(()=>{pendingActions.current.delete(requestId);resolve({reply:'Non ho ricevuto conferma dal gestionale. Controlla la bozza prima di ripetere l’operazione.'});},15000);
+      pendingActions.current.set(requestId,{resolve,timer});hostAction(type,{...values,requestId});
+    });
+  }
 
   async function search(q=query,cat=category) {
     const current = ++generation.current;
@@ -61,10 +78,15 @@ export default function EthrasolExperience({slug,initialAvatar,embedded=false}) 
   }
   useEffect(() => {search("","");return () => {generation.current++;};},[]);
 
-  function present(data) {
+  async function present(data) {
+    if(data.type==='draft_items'){
+      let outcome;
+      for(const item of data.items||[]){outcome=await confirmedHostAction('ESMERALDA_ADD_PRODUCT',{productId:item.product.id,quantity:item.quantity});if(!outcome?.ok)return outcome;}
+      return {reply:'I prodotti sono nella bozza richiesta. Controlla quantità e compatibilità prima dell’invio.'};
+    }
     if(data.type==="purchase_intake"){
-      if(hostOrigin&&purchaseIntake)hostAction("ESMERALDA_PURCHASE_INTAKE",{parameters:data.parameters});
-      return;
+      if(hostOrigin&&purchaseIntake)return confirmedHostAction("ESMERALDA_PURCHASE_INTAKE",{parameters:data.parameters});
+      return {reply:'Il collegamento ad Acquisti e prodotti non è pronto. Riapri Esmeralda dal gestionale.'};
     }
     if(data.type==="draft_change"){
       if(hostOrigin)hostAction("ESMERALDA_DRAFT_CHANGE",{revision:data.revision,command:data.command});
@@ -73,7 +95,7 @@ export default function EthrasolExperience({slug,initialAvatar,embedded=false}) 
     generation.current++;
     setLoading(false);setError("");
     if(data.type==="draft_item"&&data.product?.id){
-      if(hostOrigin)hostAction("ESMERALDA_ADD_PRODUCT",{productId:data.product.id,quantity:data.quantity});
+      if(hostOrigin)return confirmedHostAction("ESMERALDA_ADD_PRODUCT",{productId:data.product.id,quantity:data.quantity});
       else {setSection("quote");setSelected(data.product);}
     } else if (data.type === "products" && Array.isArray(data.products)) {
       setSection("products");setSelected(null);setProducts(data.products);setQuery(data.query || "");setCategory("");

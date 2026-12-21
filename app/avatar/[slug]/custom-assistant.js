@@ -1,6 +1,7 @@
 "use client";
 
 import { ETHRASOL_SLUG } from '../../lib/ethrasol-catalog.js';
+import { purchaseRequirements } from '../../lib/ethrasol-purchase-intake.js';
 import {esmeraldaSpeech} from '../../lib/esmeralda-speech.js';
 
 import { useEffect, useRef, useState } from "react";
@@ -523,7 +524,7 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json",...(ethrasolToken?{Authorization:`Bearer ${ethrasolToken}`}:{}) },
-        body: JSON.stringify({ slug: tenant.slug, messages: next.slice(-10).map(({ role, content }) => ({ role, content })), ...(isMia ? { mode: miaMode } : {}), ...(managedPlayback ? { progressive: true } : {}), ...(catalogContext ? {catalogContext} : {}) })
+        body: JSON.stringify({ slug: tenant.slug, messages: next.slice(isEsmeralda?-40:-10).map(({ role, content }) => ({ role, content })), ...(isEsmeralda?{purchaseContext:purchaseRequirements(next)}:{}), ...(isMia ? { mode: miaMode } : {}), ...(managedPlayback ? { progressive: true } : {}), ...(catalogContext ? {catalogContext} : {}) })
       });
       let data;
       if (response.ok && response.body && response.headers.get("content-type")?.includes(MIA_PROGRESSIVE_TYPE)) {
@@ -546,7 +547,10 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       try { if (fillerRef.current) window.speechSynthesis.cancel(); } catch {}
       fillerRef.current = null;
       if (stoppedRef.current || controller.signal.aborted) return;
-      if (data.presentation && onPresentation) onPresentation(data.presentation);
+      if (data.presentation && onPresentation) {
+        const outcome=await onPresentation(data.presentation);
+        if(outcome?.reply)data.reply=outcome.reply;
+      }
       const reply = data.reply || "Non ho trovato una risposta.";
       const message = { role: "assistant", content: reply, citations: data.citations, quote: data.quote };
       if (managedPlayback) {
