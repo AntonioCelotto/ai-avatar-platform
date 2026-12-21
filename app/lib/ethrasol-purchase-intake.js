@@ -29,7 +29,8 @@ export function purchaseRequirements(messages,previous={}){
   if(/senza[^.\n]{0,40}struttur|escludi[^.\n]{0,40}struttur/i.test(text))p.excludeMounting=true;
   if(/(?:includi|compresa|con)\s+(?:anche\s+)?(?:la\s+)?struttura/i.test(text))p.excludeMounting=false;
   if(/struttur[^.\n]{0,80}(?:separat|da decidere|successivamente)/i.test(text)){p.mountingSeparate=true;p.excludeMounting=false;}
-  const client=text.match(/\bcliente(?:\s+(?:di riferimento|finale))?\s*[:–-]?\s+([^.;\n]{2,120}?)(?=\s*[,;.]|\s+(?:con\s+)?cantiere\b|$)/i);
+  const client=[...text.matchAll(/\bcliente(?:\s+(?:di riferimento|finale))?\s*[:–-]\s*([^.;\n]{2,120}?)(?=\s*[,;.]|\s+(?:con\s+)?cantiere\b|$)/gi)].at(-1)
+   ||text.match(/\b(?:per\s+(?:il\s+)?cliente|cliente\s+(?:di riferimento|finale))\s+([^.;\n]{2,120}?)(?=\s*[,;.]|\s+(?:con\s+)?cantiere\b|$)/i);
   if(client)p.clientName=client[1].trim();
   const site=text.match(/\b(?:cantiere|sito|indirizzo)\s*(?::|in|a)?\s*((?:via|viale|piazza|piazzetta|corso|strada|vicolo)\s+[^;\n.]{3,230})/i);
   if(site)p.siteAddress=site[1].trim();

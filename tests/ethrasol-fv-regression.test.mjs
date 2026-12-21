@@ -29,6 +29,12 @@ test('No brand preference is not mistaken for cancellation',()=>{
  assert.equal(purchaseIntake([user('Non ho preferenze, procedi')],memory).presentation.type,'purchase_intake');
  assert.equal(purchaseIntake([user('Non voglio creare la bozza')],memory),null);
 });
+test('Do-not-send instructions are not mistaken for the reference customer',()=>{
+ const text='Test tecnico, nessun invio al cliente o al back office. '+initial.content;
+ assert.equal(purchaseRequirements([user(text)]).clientName,'Luca Lo Russo');
+ assert.equal(purchaseRequirements([user('Non inviare al cliente o al back office.')]).clientName,undefined);
+ assert.equal(purchaseRequirements([user('Prepara la bozza per il cliente Luca Lo Russo; cantiere: Via Aleardi 44.')]).clientName,'Luca Lo Russo');
+});
 test('Empty and zero-index row edits are rejected before reaching the host; sequential additions are supported',()=>{
  assert.throws(()=>prepareDraftEdits([{type:'quantity',row:1,quantity:10}],[]),/bozza è vuota/);
  assert.throws(()=>prepareDraftEdits([{type:'notes',row:0,text:'nota'}],[{}]),/da 1 a 1/);
