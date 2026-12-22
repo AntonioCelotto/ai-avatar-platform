@@ -65,3 +65,16 @@ test('A catalog product addition and a PDF requested together both reach the por
  }});
  assert.equal(result.presentation.type,'draft_item');assert.equal(result.presentation.product.id,id);assert.equal(result.presentation.pdf,true);
 });
+
+test('Party data and title can be edited without any product row',async()=>{
+ const empty={...context,draftKind:'purchase',draftItems:[]};
+ for(const [text,type] of [['Imposta cliente: COLLAUDO Alfa','client'],['Imposta destinatario: COLLAUDO Beta','recipient'],['Imposta indirizzo di consegna: Via Prova 8','delivery'],['Imposta intestatario fattura: COLLAUDO Gamma','billing_name'],['Imposta titolo: Fornitura di prova','title']]){
+  assert.equal(proposeEthrasolDraftCommand(text,empty).presentation.command.type,type);
+ }
+ let round=0;
+ const result=await ethrasolResponse({messages:[{role:'user',content:'Imposta cliente Alfa e destinatario Beta'}],context:empty,fetchImpl:async(url,options)=>{
+  const body=JSON.parse(options.body);assert.ok(body.tools.some(t=>t.name==='edit_draft'));
+  return Response.json(round++===0?{output:[{type:'function_call',name:'edit_draft',call_id:'edit',arguments:JSON.stringify({changes:[{type:'client',text:'COLLAUDO Alfa'},{type:'recipient',text:'COLLAUDO Beta'}],download_pdf:false})}]}:{output_text:'Verifico il salvataggio.'});
+ }});
+ assert.equal(result.presentation.command.commands[1].recipient,'COLLAUDO Beta');
+});
