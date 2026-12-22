@@ -37,3 +37,9 @@ test('roof fire work and fall protection are retained separately without inferri
  const out=verifiedSheetResult({suggestions:[{fieldId:'fire',value:'Adeguamento antincendio della copertura',blockId:0,quote:'Adeguamento antincendio della copertura e protezione contro le cadute prima della posa del fotovoltaico.'},{fieldId:'fall',value:'Installare parapetti e proteggere i lucernari',blockId:0,quote:'Installare parapetti e proteggere i lucernari.'},{fieldId:'cpi',value:'Sì',blockId:0,quote:'Adeguamento antincendio della copertura e protezione contro le cadute prima della posa del fotovoltaico.'}]},input);
  assert.deepEqual(out.suggestions.map(s=>s.fieldId),['fire','fall']);
 });
+
+test('printed unselected yes/no options are not treated as actual answers',()=>{
+ const input=sheetInput({blocks:[{text:'Amianto presente? Sì No Da verificare. CPI presente? ☐ Sì ☐ No'}]},model);
+ const result=verifiedSheetResult({suggestions:[{fieldId:'asbestos',value:'Sì',blockId:0,quote:'Amianto presente? Sì No Da verificare.'},{fieldId:'asbestos',value:'No',blockId:0,quote:'CPI presente? ☐ Sì ☐ No'}]},input);
+ assert.equal(result.suggestions.length,0);
+});
