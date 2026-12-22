@@ -48,3 +48,11 @@ test('The AFORE preference is enforced even if the model selects a different inv
  }});
  assert.equal(result.presentation,null);
 });
+
+test('An opened empty purchase draft is kept, and distinct party requirements survive turns',async()=>{
+ const {hasWorkingDraft,purchaseRequirements}=await import('../app/lib/ethrasol-purchase-intake.js');
+ assert.equal(hasWorkingDraft({draftKind:'purchase',draftItems:[]}),true);
+ const p=purchaseRequirements([{role:'user',content:'Cliente: TEST Alfa; destinatario: TEST Beta; consegna: Via Test 8; intestatario fattura: TEST Gamma'}]);
+ assert.equal(p.clientName,'TEST Alfa');assert.equal(p.recipient,'TEST Beta');assert.equal(p.deliveryAddress,'Via Test 8');assert.equal(p.billingName,'TEST Gamma');
+ assert.deepEqual(purchaseRequirements([],p),p);
+});

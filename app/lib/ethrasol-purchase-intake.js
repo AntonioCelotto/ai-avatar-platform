@@ -8,7 +8,7 @@ export function purchaseRequirements(messages,previous={}){
   if(['monofase','trifase'].includes(previous.phase))p.phase=previous.phase;
   if(['AFORE','HUAWEI','FOX ESS','SINENG','INGETEAM'].includes(previous.brand))p.brand=previous.brand.toUpperCase();
   for(const key of ['supplyOnly','photovoltaic','excludeMounting','mountingSeparate','draftRequested','brandPreferenceKnown','componentsOnly'])if(typeof previous[key]==='boolean')p[key]=previous[key];
-  for(const [key,max] of [['clientName',120],['siteAddress',250]])if(typeof previous[key]==='string')p[key]=previous[key].trim().slice(0,max);
+  for(const [key,max] of [['clientName',120],['siteAddress',250],...['recipient','deliveryAddress','billingName','billingAddress','taxId','sdi','billingEmail'].map(key=>[key,500])])if(typeof previous[key]==='string')p[key]=previous[key].trim().slice(0,max);
   if(typeof previous.inverterModel==='string'&&/^AF[ -]?\d{1,2}K[ -]?[A-Z0-9-]{2,40}$/i.test(previous.inverterModel))p.inverterModel=previous.inverterModel.toUpperCase();
   if(p.brand==='AFORE')p.brandPreferenceKnown=true;
  }
@@ -39,6 +39,10 @@ export function purchaseRequirements(messages,previous={}){
   if(client)p.clientName=client[1].trim();
   const site=text.match(/\b(?:cantiere|sito|indirizzo|ubicazione)\s*(?::|in|a)?\s*((?:via|viale|piazza|piazzetta|corso|strada|vicolo)\s+[^;\n.]{3,230})/i);
   if(site)p.siteAddress=site[1].trim();
+  for(const [key,label] of [['recipient','destinatario(?: della merce)?'],['deliveryAddress','(?:indirizzo di )?consegna'],['billingName','intestatario fattura'],['billingAddress','indirizzo (?:di )?fatturazione'],['taxId','(?:partita iva|codice fiscale)'],['sdi','(?:codice )?SDI'],['billingEmail','(?:PEC|email fatturazione)']]){
+   const found=text.match(new RegExp('(?:^|[;\\n])\\s*'+label+'\\s*[:–-]\\s*([^;\\n]{1,500})','i'));
+   if(found)p[key]=found[1].trim();
+  }
  }
  return p;
 }
@@ -57,9 +61,9 @@ export function purchaseIntake(messages,previous={}){
  if(!p.brandPreferenceKnown)return {reply:'Ho conservato potenza, rete, accumulo ed esclusioni. Hai una preferenza di marca per inverter e batteria, oppure nessuna preferenza?'};
  return {reply:'Preparo la distinta nel gestionale con i requisiti raccolti. I componenti e la compatibilità restano da verificare.',
   presentation:{type:'purchase_intake',parameters:{kwp:p.kwp,storage:p.storage,phase:p.phase,brand:p.brand||'',excludeMounting:p.excludeMounting===true,excludeInstallation:true,
-   ...(p.componentsOnly?{componentsOnly:true}:{}),...(p.inverterModel?{inverterModel:p.inverterModel}:{}),...(p.mountingSeparate?{mountingSeparate:true}:{}),...(p.clientName?{clientName:p.clientName}:{}),...(p.siteAddress?{siteAddress:p.siteAddress}:{})}}};
+   ...(p.componentsOnly?{componentsOnly:true}:{}),...(p.inverterModel?{inverterModel:p.inverterModel}:{}),...(p.mountingSeparate?{mountingSeparate:true}:{}),...(p.clientName?{clientName:p.clientName}:{}),...(p.siteAddress?{siteAddress:p.siteAddress}:{}),...Object.fromEntries(['recipient','deliveryAddress','billingName','billingAddress','taxId','sdi','billingEmail'].filter(key=>p[key]).map(key=>[key,p[key]]))}}};
 }
 
 export function hasWorkingDraft(context){
- return Boolean(context?.draftFiles?.length)||Boolean(context?.draftItems?.some(row=>String(row?.description||'').trim()));
+ return context?.draftKind==='purchase'||Boolean(context?.draftSummary?.trim())||Boolean(context?.draftFiles?.length)||Boolean(context?.draftItems?.some(row=>String(row?.description||'').trim()));
 }

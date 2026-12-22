@@ -5,6 +5,8 @@ export function readEthrasolDraftCommand(question) {
   const text = String(question||'').trim();
   if(/^(?:salva|salvare|salvami)(?:\s+la)?\s+bozza[.!]?$/i.test(text))return {type:'action',action:'save'};
   if(/^(?:genera|crea|scarica|prepara|fammi)(?:\s+il|\s+un)?\s+pdf(?:\s+preliminare)?(?:\s+senza prezzi)?[.!]?$/i.test(text))return {type:'action',action:'pdf'};
+  const contact=text.match(/^(?:imposta|modifica|aggiorna|scrivi|compila)\s+(?:il\s+|la\s+|l[’'])?(titolo|cliente|destinatario(?: della merce)?|(?:indirizzo di )?consegna|cantiere|intestatario fattura|indirizzo (?:di )?fatturazione|partita iva|codice fiscale|(?:codice )?sdi|pec|email fatturazione)\s*[:–-]\s*(.+)$/is);
+  if(contact){const label=contact[1].toLowerCase(),type=label==='titolo'?'title':label==='cliente'?'client':label.startsWith('destinatario')?'recipient':label.includes('consegna')?'delivery':label==='cantiere'?'site':label==='intestatario fattura'?'billing_name':label.includes('indirizzo')?'billing_address':/iva|fiscale/.test(label)?'tax_id':/sdi/.test(label)?'sdi':'billing_email';return {type,[type]:contact[2].trim()};}
   const field=text.match(/^(?:imposta|modifica|aggiorna|scrivi|compila)\s+(?:la\s+|le\s+)?(descrizione|note)\s+(?:della\s+)?riga\s+(\d{1,2})\s*[:–-]\s*(.*)$/is);
   if(field){const type=field[1].toLowerCase()==='note'?'notes':'description';return {type,row:Number(field[2]),[type]:field[3].trim()};}
   const unknown=text.match(/^(?:aggiungi|inserisci)\s+(?:una\s+)?(?:voce\s+libera\s+)?(?:con\s+)?quantit[aà]\s+da\s+(?:definire|verificare)\s*[:–-]\s*(.+)$/is);
@@ -27,6 +29,7 @@ export function proposeEthrasolDraftCommand(question, context) {
     return {reply:'Apri Esmeralda dal gestionale ETHRASOL per modificare una bozza.'};
   if (context.draftEditable !== true)
     return {reply:'La richiesta è già registrata. Apri una nuova bozza per preparare altre modifiche.'};
+  if(['title','client','recipient','delivery','site','billing_name','billing_address','tax_id','sdi','billing_email'].includes(command.type)&&command[command.type].length>(command.type==='title'?200:500))return {reply:'Il dato indicato è troppo lungo.'};
   const count = Array.isArray(context.draftItems) ? Math.min(context.draftItems.length,40) : 0;
   if (['remove','quantity','description','notes'].includes(command.type) && (command.row < 1 || command.row > count))
     return {reply:'Quella riga non è presente nella bozza. Apri il computo per leggere i numeri delle righe.'};
