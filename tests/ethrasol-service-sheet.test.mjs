@@ -30,3 +30,10 @@ test('a municipality alone must not populate the street address field',()=>{
  const input=sheetInput({blocks:[{text:'Sito a Comune Esempio (XX).'}]},model);
  assert.deepEqual(verifiedSheetResult({suggestions:[{fieldId:'site',value:'Comune Esempio (XX)',blockId:0,quote:'Sito a Comune Esempio (XX).'}]},input).suggestions,[]);
 });
+
+test('roof fire work and fall protection are retained separately without inferring regulatory status',()=>{
+ const m={groups:[{title:'Interventi richiesti',fields:[{id:'fire',label:'Adeguamento antincendio della copertura',kind:'textarea'},{id:'fall',label:'Messa in sicurezza della copertura e protezione contro le cadute',kind:'textarea'},{id:'cpi',label:'CPI presente?',kind:'choice'},{id:'replacement',label:'Rifacimento tetto',kind:'choice'}]}]};
+ const input=sheetInput({blocks:[{text:'Adeguamento antincendio della copertura e protezione contro le cadute prima della posa del fotovoltaico. Installare parapetti e proteggere i lucernari.'}]},m);
+ const out=verifiedSheetResult({suggestions:[{fieldId:'fire',value:'Adeguamento antincendio della copertura',blockId:0,quote:'Adeguamento antincendio della copertura e protezione contro le cadute prima della posa del fotovoltaico.'},{fieldId:'fall',value:'Installare parapetti e proteggere i lucernari',blockId:0,quote:'Installare parapetti e proteggere i lucernari.'},{fieldId:'cpi',value:'Sì',blockId:0,quote:'Adeguamento antincendio della copertura e protezione contro le cadute prima della posa del fotovoltaico.'}]},input);
+ assert.deepEqual(out.suggestions.map(s=>s.fieldId),['fire','fall']);
+});
