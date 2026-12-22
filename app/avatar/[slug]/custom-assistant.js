@@ -2,6 +2,7 @@
 
 import { ETHRASOL_SLUG } from '../../lib/ethrasol-catalog.js';
 import { purchaseRequirements } from '../../lib/ethrasol-purchase-intake.js';
+import {createEsmeraldaTranscriptReader,esmeraldaMicrophoneError} from '../../lib/esmeralda-voice-input.js';
 import {esmeraldaSpeech} from '../../lib/esmeralda-speech.js';
 
 import { useEffect, useRef, useState } from "react";
@@ -627,12 +628,13 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     recognition.maxAlternatives = 1;
     const session = micSessionRef.current;
     recognition.onstart = () => { if (session !== micSessionRef.current) return; setMicError(""); setListening(true); };
+    const readEsmeralda=createEsmeraldaTranscriptReader();
     recognition.onresult = (event) => {
       if (session !== micSessionRef.current) return;
       const result = event.results?.[(isEmma || isMia) ? (event.resultIndex ?? 0) : 0];
       if ((isEmma || isMia) && result?.isFinal === false) return;
-      const transcript = result?.[0]?.transcript || "";
-      if (isMia ? miaStop.test(transcript.trim()) : /^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(transcript.trim())) { stopSpeech(); return; }
+      const transcript = isEsmeralda ? readEsmeralda(event) : result?.[0]?.transcript || "";
+      if (isMia ? miaStop.test(transcript.trim()) : isEsmeralda ? /^(?:esmeralda[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(transcript.trim()) : /^(?:giulia[ ,]*)?(?:stop|fermati|basta)[.! ]*$/i.test(transcript.trim())) { stopSpeech(); return; }
       if (transcript.trim() && continuousRef.current && !busyRef.current) {
         setInput(transcript);
         sendRef.current(transcript);
@@ -642,6 +644,11 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
       if (session !== micSessionRef.current) return;
       setListening(false);
       if (busyRef.current || speakingRef.current || !continuousRef.current || event.error === "aborted") return;
+      if(isEsmeralda){
+        const failure=esmeraldaMicrophoneError(event.error);setMicError(failure.message);
+        if(failure.stop){continuousRef.current=false;setMicEnabled(false);}
+        return;
+      }
       setMicError(event.error || "errore sconosciuto");
       if (event.error === "not-allowed" || event.error === "service-not-allowed" || (isMia && event.error === "network")) {
         continuousRef.current = false;
@@ -789,4 +796,3 @@ export default function CustomAssistant({ tenant, immersive = false, onPresentat
     </div>
   );
 }
-
