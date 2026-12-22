@@ -78,3 +78,14 @@ test('Party data and title can be edited without any product row',async()=>{
  }});
  assert.equal(result.presentation.command.commands[1].recipient,'COLLAUDO Beta');
 });
+
+test('Replacing a catalog product emits one complete row replacement rather than a description patch',async()=>{
+ const id='22222222-2222-4222-8222-222222222222';let round=0;
+ const result=await ethrasolResponse({messages:[{role:'user',content:'Sostituisci inverter riga 1 con TEST nuovo inverter'}],context,fetchImpl:async(url,options)=>{
+  if(!String(url).startsWith('https://api.openai.com'))return Response.json([{id,name:'TEST nuovo inverter',manufacturer_code:'TEST-NEW',brand:'TEST',active:true,unit:'pz'}]);
+  const body=JSON.parse(options.body);assert.ok(body.tools.some(t=>t.name==='replace_draft_product'));
+  return Response.json(round++===0?{output:[{type:'function_call',name:'replace_draft_product',call_id:'replace',arguments:JSON.stringify({id,row:1,quantity:1})}]}:{output_text:'Verifico la sostituzione nel gestionale.'});
+ }});
+ assert.deepEqual(result.presentation.command,{type:'replace',row:1,productId:id,quantity:1});
+ assert.equal(result.presentation.revision,context.draftRevision);
+});
