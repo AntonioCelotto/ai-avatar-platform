@@ -30,8 +30,9 @@ export default async function SkillsStudio({ searchParams }) {
   const integration = slug === "twenty-seven-ethra-sol" ? { name: "Catalogo ETHRASOL", text: "Collegamento dedicato presente nel codice di Esmeralda. Disponibilità e permessi vanno verificati con una prova.", href: "/experience/ethrasol", action: "Apri Esmeralda" } : slug === "giulia-new-digital-app" ? { name: "CUP dimostrativo", text: "Percorso di prenotazione e ticket con dati fittizi. Non è un collegamento a un CUP reale.", href: "/experience/giulia", action: "Apri demo Giulia" } : null;
 
   return <main className="a1-studio">
-    <header className="a1-studio-top"><Link href="/platform" className="a1-studio-brand">AvatarOne <span>Studio</span></Link><Link href="/platform">← Torna alla dashboard</Link></header>
-    <section className="a1-studio-heading"><p>SKILL E INTEGRAZIONI</p><h1>Ogni avatar, le sue capacità.</h1><span>Controlla cosa è configurato e prepara i prossimi collegamenti.</span></section>
+    <header className="studio-page-heading">
+      <div><h1>Skill e integrazioni</h1><p>Controlla le capacità e i collegamenti di ogni avatar.</p></div>
+    </header>
     <form action="/platform/skills" className="a1-studio-select"><label htmlFor="skill-client">Persona digitale<select name="client" id="skill-client" defaultValue={slug || ""} disabled={!clients.length}>{clients.map(client => <option key={client.slug} value={client.slug}>{client.spoken_avatar_name || client.avatar_name} · {client.company_name}</option>)}</select></label><button disabled={!clients.length} type="submit">Mostra configurazione</button></form>
     {error ? <p className="a1-studio-notice" role="status">{error}</p> : null}
     {selected ? <>

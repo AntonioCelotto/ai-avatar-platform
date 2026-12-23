@@ -63,3 +63,12 @@ body:has(.experience-studio) {
   margin: 8px;
   text-decoration: none;
 }
+
+.studio-workspace .experience-studio { min-height: 0; padding-bottom: 50px !important; }
+.experience-intro, .experience-mode-switch { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.experience-intro { justify-content: space-between; margin-bottom: 16px; }
+.experience-preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.experience-panel { min-width: 0; padding: 17px; border: 1px solid var(--studio-line); border-radius: 13px; background: var(--studio-paper); box-shadow: 0 2px 6px #17223705; }
+.experience-panel h2 { margin-bottom: 10px; }
+.experience-panel p { margin: 6px 0; color: var(--studio-muted); }
+.experience-mode-switch { margin-bottom: 12px; }
