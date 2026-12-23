@@ -1,11 +1,6 @@
-html:has(.studio-workspace), body:has(.studio-workspace) {
-  height: auto !important;
-  min-height: 100% !important;
-  max-height: none !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  position: static !important;
-}
+/* Leave the document responsible for scrolling so the sidebar can stay sticky. */
+html:has(.studio-workspace) { overflow-x: clip; }
+body:has(.studio-workspace) { overflow: visible; }
 
 .studio-workspace {
   --studio-ink: #172237;

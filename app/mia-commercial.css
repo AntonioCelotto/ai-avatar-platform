@@ -42,8 +42,8 @@
 /* The product intentionally keeps the same focused phone-like experience on
    desktop, tablets and phones so a commercial demo never changes layout. */
 @media (min-width: 0px) {
-  html,
-  body {
+  html:has(.mobile-chat-shell),
+  body:has(.mobile-chat-shell) {
     width: 100%;
     height: 100%;
     overflow: hidden;
