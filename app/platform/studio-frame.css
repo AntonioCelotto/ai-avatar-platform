@@ -105,7 +105,8 @@ body:has(.studio-workspace) { overflow: visible; }
 .studio-progress progress::-webkit-progress-value { background: var(--studio-blue); }
 .studio-progress progress::-moz-progress-bar { background: var(--studio-blue); }
 .studio-card-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.studio-workspace .studio-button {
+.studio-workspace .studio-button,
+#nuovo-cliente .platform-creator-card > button[type="submit"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -121,11 +122,15 @@ body:has(.studio-workspace) { overflow: visible; }
   white-space: nowrap;
 }
 .studio-workspace .studio-button:hover { background: #173894; }
-.studio-workspace .studio-button--secondary { border-color: #dbe3ef; background: #fff; color: #263b60; }
-.studio-workspace .studio-button--secondary:hover { background: #edf3ff; }
+.studio-workspace .studio-button--secondary,
+#nuovo-cliente .platform-creator-card > button[type="submit"] { border-color: #dbe3ef; background: #fff; color: #263b60; }
+.studio-workspace .studio-button--secondary:hover,
+#nuovo-cliente .platform-creator-card > button[type="submit"]:hover { background: #edf3ff; }
 .studio-share { margin-top: 8px; }
 .studio-share small { flex: 1 0 100%; color: var(--studio-muted); overflow-wrap: anywhere; }
-.studio-card-actions .studio-button { min-height: 34px; padding: 6px 9px; font-size: 12px; }
+.studio-card-actions .studio-button,
+#nuovo-cliente .platform-creator-card > button[type="submit"] { min-height: 34px; padding: 6px 9px; font-size: 12px; }
+#nuovo-cliente .platform-creator-card > button[type="submit"] { align-self: start; justify-self: start; min-width: 0; box-shadow: none; }
 .studio-demo-card { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .studio-demo-card > div { flex: 1 1 130px; }
 .studio-checks { display: grid; gap: 8px; margin: 13px 0; font-size: 12px; }
